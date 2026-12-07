@@ -66,6 +66,9 @@ describe('resume scanner flow', () => {
     expect(useResumeStore.getState().selectedScanMode).toBe(
       scanOption === 'Scan with AI' ? 'ai' : 'quick',
     )
+    await waitFor(() =>
+      expect(useResumeStore.getState().isScanAnimationVisible).toBe(false),
+    )
   })
 
   it('disables both scan options until both inputs are valid', () => {
@@ -104,6 +107,7 @@ describe('resume scanner flow', () => {
     rejectRequest(new Error('Scan service is unavailable.'))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Scan service is unavailable.')
+    expect(useResumeStore.getState().isScanAnimationVisible).toBe(false)
     expect(useResumeStore.getState().resumeText).toBe('Experienced software developer')
     expect(useResumeStore.getState().jobDescription).toBe('Looking for a software developer')
   })

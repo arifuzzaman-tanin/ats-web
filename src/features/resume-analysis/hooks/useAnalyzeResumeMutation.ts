@@ -16,7 +16,7 @@ export function useAnalyzeResumeMutation() {
       setAnalysisResult(result)
       navigate('/analysis')
     },
-    onError: () => {
+    onSettled: () => {
       setScanAnimationVisible(false)
     },
   })
