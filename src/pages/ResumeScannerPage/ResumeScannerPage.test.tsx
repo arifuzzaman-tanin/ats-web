@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../services/apiClient'
 import { useResumeStore } from '../../store/resumeStore'
 import { ResumeScannerPage } from './ResumeScannerPage'
@@ -21,6 +21,10 @@ function renderScanner() {
 }
 
 describe('resume scanner flow', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     vi.restoreAllMocks()
     useResumeStore.getState().resetAll()
@@ -37,7 +41,7 @@ describe('resume scanner flow', () => {
     ).toBeInTheDocument()
   })
 
-  it('submits the resume and job description directly', async () => {
+  it.each(['Scan with AI', 'Quick Scan'])('submits with the %s option', async (scanOption) => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {
         comma_separated_missing_skills: '',
@@ -51,7 +55,7 @@ describe('resume scanner flow', () => {
     })
     renderScanner()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Scan Resume' }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(scanOption) }))
 
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/extract_skills', {
@@ -59,6 +63,49 @@ describe('resume scanner flow', () => {
         job_description: 'Looking for a software developer',
       }),
     )
+    expect(useResumeStore.getState().selectedScanMode).toBe(
+      scanOption === 'Scan with AI' ? 'ai' : 'quick',
+    )
+  })
+
+  it('disables both scan options until both inputs are valid', () => {
+    useResumeStore.getState().setJobDescription('')
+    renderScanner()
+
+    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeDisabled()
+  })
+
+  it('disables only Scan with AI in production', () => {
+    vi.stubEnv('DEV', false)
+    renderScanner()
+
+    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled()
+  })
+
+  it('prevents duplicate scans and preserves input after an API error', async () => {
+    let rejectRequest: (reason?: unknown) => void = () => undefined
+    const post = vi.spyOn(apiClient, 'post').mockImplementationOnce(
+      () => new Promise((_resolve, reject) => {
+        rejectRequest = reject
+      }),
+    )
+    renderScanner()
+
+    const quickScan = screen.getByRole('button', { name: /Quick Scan/ })
+    fireEvent.click(quickScan)
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(quickScan).toBeDisabled()
+    fireEvent.click(quickScan)
+    expect(post).toHaveBeenCalledTimes(1)
+
+    rejectRequest(new Error('Scan service is unavailable.'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Scan service is unavailable.')
+    expect(useResumeStore.getState().resumeText).toBe('Experienced software developer')
+    expect(useResumeStore.getState().jobDescription).toBe('Looking for a software developer')
   })
 
   it('clears the pasted resume text and job description independently', () => {

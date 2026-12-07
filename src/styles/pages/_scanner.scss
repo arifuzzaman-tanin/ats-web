@@ -4,7 +4,7 @@
 .scanner-page {
   max-width: $max-width;
   margin: 0 auto;
-  padding: 1.1rem clamp(1rem, 3vw, 3.4rem) 2.2rem;
+  padding: 1.25rem clamp(1rem, 3vw, 3.4rem) 1.5rem;
   font-size: 1rem;
 }
 
@@ -44,7 +44,7 @@
 
 .scanner-card {
   position: relative;
-  padding: clamp(1.4rem, 2.2vw, 2.75rem);
+  padding: clamp(1.4rem, 2.2vw, 2.25rem);
 
   &__grid {
     display: grid;
@@ -62,9 +62,9 @@
   }
 
   &__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 1.25rem;
+    margin-top: clamp(1.25rem, 2.5vw, 1.75rem);
+    padding-top: clamp(1.25rem, 2.5vw, 1.8rem);
+    border-top: 1px solid $color-border;
   }
 }
 
@@ -80,7 +80,7 @@
 
     h2 {
       font-size: 1.125rem;
-      font-weight: 700;
+      font-weight: 600;
     }
   }
 
@@ -144,8 +144,8 @@
   }
 
   &__icon {
-    width: 120px;
-    height: 120px;
+    width: 88px;
+    height: 88px;
     border-radius: 999px;
     display: grid;
     place-items: center;
@@ -160,8 +160,44 @@
   }
 
   &__meta {
-    margin-top: 0.35rem;
-    font-size: 0.9375rem;
+    margin-top: 0.55rem;
+    font-size: 1rem;
+
+    &--secondary {
+      margin-top: 0.15rem;
+    }
+  }
+
+  &__choose {
+    min-width: 220px;
+    min-height: 54px;
+    margin-top: 1.65rem;
+    padding: 0.75rem 1.75rem;
+    border: 1.5px solid $color-primary;
+    border-radius: 999px;
+    background: #fff;
+    color: #0764db;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+
+    &:hover {
+      background: #f3f8ff;
+      box-shadow: 0 8px 20px rgba(8, 119, 242, 0.1);
+      transform: translateY(-1px);
+    }
+  }
+
+  &__formats {
+    margin-top: 1.45rem;
+    color: $color-muted;
+    font-size: 0.9rem;
   }
 
   &__selected-card {
@@ -211,7 +247,7 @@
   &__format {
     font-size: 9px;
     line-height: 12px;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__selected-copy {
@@ -226,7 +262,7 @@
     gap: 0.4rem;
     color: $color-success;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 500;
   }
 
   &__file-name {
@@ -236,7 +272,7 @@
     white-space: nowrap;
     color: $color-text;
     font-size: 1.02rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__clear {
@@ -607,6 +643,7 @@
     strong {
       color: $color-navy;
       font-size: 1.08rem;
+      font-weight: 600;
       letter-spacing: -0.01em;
     }
 
@@ -640,23 +677,140 @@
   }
 }
 
-.scan-button {
-  min-width: 112px;
-  min-height: 44px;
-  padding: 0.62rem 1.15rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
+.scan-options {
+  display: grid;
+  grid-template-columns: minmax(310px, 1.18fr) minmax(0, 1.82fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
 
-  > span {
-    display: inline-flex;
+  &__intro {
+    min-width: 0;
+    display: flex;
     align-items: center;
-    gap: 0.6rem;
-    white-space: nowrap;
+    gap: 1.2rem;
+    padding-right: clamp(1.25rem, 2vw, 2rem);
+    border-right: 1px solid $color-border;
+
+    h2 {
+      color: $color-navy;
+      font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    p {
+      margin-top: 0.3rem;
+      color: $color-muted;
+      font-size: 0.94rem;
+      line-height: 1.4;
+    }
   }
 
-  svg,
-  .spinner {
-    flex-shrink: 0;
+  &__intro-icon {
+    width: 74px;
+    height: 74px;
+    flex: 0 0 74px;
+    border-radius: 50%;
+    background: #f3efff;
+    color: #6724db;
+    display: grid;
+    place-items: center;
+  }
+
+  &__choices {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 1.15rem;
+  }
+}
+
+.scan-option {
+  min-width: 0;
+  min-height: 94px;
+  padding: 1.15rem 1.3rem;
+  border: 1.5px solid;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    filter: grayscale(0.18);
+    opacity: 0.48;
+  }
+
+  &--ai {
+    border-color: #8a3ffc;
+    background: #fbf8ff;
+    color: #5f12c8;
+    box-shadow: 0 8px 20px rgba(112, 37, 214, 0.08);
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 12px 26px rgba(112, 37, 214, 0.15);
+    }
+  }
+
+  &--quick {
+    border-color: #6da4ff;
+    background: #f8fbff;
+    color: #0866df;
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 12px 26px rgba(8, 119, 242, 0.12);
+    }
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+  }
+
+  &__copy {
+    min-width: 0;
+    display: grid;
+    gap: 0.45rem;
+    color: $color-text;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+
+    strong {
+      color: $color-navy;
+      font-size: 1.08rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+  }
+
+  &__badge {
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    background: #e9dcff;
+    color: #6718cf;
+    font-size: 0.68rem;
+    line-height: 1;
+    font-weight: 600;
+  }
+
+  &__spinner {
+    animation: scan-option-spin 800ms linear infinite;
   }
 }
 
@@ -768,6 +922,12 @@
   }
 }
 
+@keyframes scan-option-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scan-loader__document,
   .scan-loader__beam,
@@ -790,6 +950,17 @@
 
   .scanner-card__grid {
     grid-template-columns: 1fr;
+  }
+
+  .scan-options {
+    grid-template-columns: 1fr;
+
+    &__intro {
+      padding-right: 0;
+      padding-bottom: 1.25rem;
+      border-right: 0;
+      border-bottom: 1px solid $color-border;
+    }
   }
 }
 
@@ -894,10 +1065,6 @@
     height: clamp(58px, 7.5vh, 70px);
   }
 
-  .scan-button {
-    min-height: clamp(40px, 5vh, 44px);
-  }
-
   .scanner-actions {
     flex: 0 0 auto;
     margin-top: clamp(0.6rem, 1.7vh, 1.25rem);
@@ -930,5 +1097,13 @@
     grid-column: 1 / -1;
     width: 100%;
     border-radius: 10px;
+  }
+
+  .scan-options__choices {
+    grid-template-columns: 1fr;
+  }
+
+  .scan-option {
+    min-height: 88px;
   }
 }

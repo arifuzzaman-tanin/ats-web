@@ -7,6 +7,8 @@ export type ResumeStatus =
 
 export type ResumeInputMode = 'upload' | 'paste'
 
+export type ScanMode = 'ai' | 'quick'
+
 export interface ResumeSkill {
   name: string
   is_available_in_resume: boolean

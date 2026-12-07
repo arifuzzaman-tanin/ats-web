@@ -68,6 +68,11 @@ To override the default for a deployment or local machine, define
 environment configuration lives in `src/config/api.ts`, and endpoint constants
 live in `src/services/endpoints.ts`.
 
+The Word-style resume editor accepts a Syncfusion license key through
+`VITE_SYNCFUSION_LICENSE_KEY`. Eligible individuals and small organizations can
+generate a free Community License key from their Syncfusion account. Copy
+`.env.example` to `.env.local` and add the generated key before deployment.
+
 ## Architecture
 
 - `src/app` - Providers, router, query client
