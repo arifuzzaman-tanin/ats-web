@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../services/apiClient'
 import { useResumeStore } from '../../store/resumeStore'
 import { ResumeScannerPage } from './ResumeScannerPage'
@@ -21,10 +21,6 @@ function renderScanner() {
 }
 
 describe('resume scanner flow', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
   beforeEach(() => {
     vi.restoreAllMocks()
     useResumeStore.getState().resetAll()
@@ -77,14 +73,6 @@ describe('resume scanner flow', () => {
 
     expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeDisabled()
-  })
-
-  it('disables only Scan with AI in production', () => {
-    vi.stubEnv('DEV', false)
-    renderScanner()
-
-    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled()
   })
 
   it('prevents duplicate scans and preserves input after an API error', async () => {

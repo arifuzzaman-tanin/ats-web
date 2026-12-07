@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CircleCheck } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button/Button'
@@ -40,6 +40,18 @@ export function ResumeAnalysisPage() {
       </header>
 
       <div className="analysis-layout">
+        {selectedScanMode === 'ai' ? (
+          <aside className="analysis-notice" aria-label="AI feature notice">
+            <AlertTriangle size={21} aria-hidden="true" />
+            <div>
+              <strong>AI feature under development</strong>
+              <p>
+                All results shown for this AI scan are dummy data provided for demonstration
+                purposes only.
+              </p>
+            </div>
+          </aside>
+        ) : null}
         <div className="analysis-layout__left">
           <Card className="score-card">
             <MatchScore score={result.resume_score_in_percentage} status={result.resume_status} />
