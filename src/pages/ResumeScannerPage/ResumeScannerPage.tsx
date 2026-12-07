@@ -21,6 +21,7 @@ export function ResumeScannerPage() {
   const resumeText = useResumeStore((state) => state.resumeText)
   const jobDescription = useResumeStore((state) => state.jobDescription)
   const resetAnalysis = useResumeStore((state) => state.resetAnalysis)
+  const setSelectedScanMode = useResumeStore((state) => state.setSelectedScanMode)
   const analyzeMutation = useAnalyzeResumeMutation()
   const [activeScanMode, setActiveScanMode] = useState<ScanMode>()
 
@@ -52,6 +53,7 @@ export function ResumeScannerPage() {
   const runScan = (mode: ScanMode) => {
     if (analyzeMutation.isPending) return
     setActiveScanMode(mode)
+    setSelectedScanMode(mode)
     void handleSubmit(onSubmit)()
   }
 

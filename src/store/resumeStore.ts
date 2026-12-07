@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { ExtractSkillsResponse, UploadedFileMetadata } from '../types/resume'
+import type { ExtractSkillsResponse, ScanMode, UploadedFileMetadata } from '../types/resume'
 
 interface ResumeState {
   resumeText: string
@@ -8,15 +8,19 @@ interface ResumeState {
   uploadedFileName?: string
   uploadedFileMetadata?: UploadedFileMetadata
   analysisResult?: ExtractSkillsResponse
+  selectedScanMode?: ScanMode
   isScanAnimationVisible: boolean
   includeQuantitativeAchievements: boolean
+  generatedResumeSfdt: string
   setResumeText: (resumeText: string) => void
   setJobDescription: (jobDescription: string) => void
   setUploadedFileName: (uploadedFileName?: string) => void
   setUploadedFileMetadata: (metadata?: UploadedFileMetadata) => void
   setAnalysisResult: (analysisResult: ExtractSkillsResponse) => void
+  setSelectedScanMode: (selectedScanMode: ScanMode) => void
   setScanAnimationVisible: (isVisible: boolean) => void
   setIncludeQuantitativeAchievements: (includeQuantitativeAchievements: boolean) => void
+  setGeneratedResumeSfdt: (generatedResumeSfdt: string) => void
   resetAnalysis: () => void
   resetAll: () => void
 }
@@ -27,8 +31,10 @@ const initialState = {
   uploadedFileName: undefined,
   uploadedFileMetadata: undefined,
   analysisResult: undefined,
+  selectedScanMode: undefined,
   isScanAnimationVisible: false,
   includeQuantitativeAchievements: true,
+  generatedResumeSfdt: '',
 }
 
 export const useResumeStore = create<ResumeState>()(
@@ -41,13 +47,16 @@ export const useResumeStore = create<ResumeState>()(
       setUploadedFileMetadata: (uploadedFileMetadata) => set({ uploadedFileMetadata }),
       setAnalysisResult: (analysisResult) =>
         set({ analysisResult, includeQuantitativeAchievements: true }),
+      setSelectedScanMode: (selectedScanMode) => set({ selectedScanMode }),
       setScanAnimationVisible: (isScanAnimationVisible) => set({ isScanAnimationVisible }),
       setIncludeQuantitativeAchievements: (includeQuantitativeAchievements) =>
         set({ includeQuantitativeAchievements }),
+      setGeneratedResumeSfdt: (generatedResumeSfdt) => set({ generatedResumeSfdt }),
       resetAnalysis: () =>
         set({
           analysisResult: undefined,
           includeQuantitativeAchievements: true,
+          generatedResumeSfdt: '',
         }),
       resetAll: () => set({ ...initialState }),
     }),
@@ -60,7 +69,9 @@ export const useResumeStore = create<ResumeState>()(
         uploadedFileName: state.uploadedFileName,
         uploadedFileMetadata: state.uploadedFileMetadata,
         analysisResult: state.analysisResult,
+        selectedScanMode: state.selectedScanMode,
         includeQuantitativeAchievements: state.includeQuantitativeAchievements,
+        generatedResumeSfdt: state.generatedResumeSfdt,
       }),
     },
   ),

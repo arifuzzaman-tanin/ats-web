@@ -59,6 +59,9 @@ describe('resume scanner flow', () => {
         job_description: 'Looking for a software developer',
       }),
     )
+    expect(useResumeStore.getState().selectedScanMode).toBe(
+      scanOption === 'Scan with AI' ? 'ai' : 'quick',
+    )
   })
 
   it('disables both scan options until both inputs are valid', () => {

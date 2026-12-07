@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { useResumeStore } from '../../../store/resumeStore'
@@ -44,5 +44,36 @@ describe('ResumeImprovementTabs', () => {
     expect(
       screen.getByRole('checkbox', { name: 'Strengthen measurable impact' }),
     ).toBeChecked()
+  })
+
+  it('shows the AI builder only for an AI scan and unlocks actions after generation', async () => {
+    useResumeStore.getState().setResumeText('Built React applications and improved delivery by 20%.')
+    useResumeStore.getState().setJobDescription('Senior React Developer')
+    useResumeStore.getState().setSelectedScanMode('ai')
+
+    render(<ResumeImprovementTabs result={{
+      ...result,
+      skills: [{ name: 'React', is_available_in_resume: true }],
+      total_matching_skills_in_resume: 1,
+      total_missing_skills_in_resume: 0,
+    }} />)
+
+    expect(screen.queryByText('Build your tailored prompt')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'AI Resume Builder' })).toBeInTheDocument()
+
+    const previewButton = screen.getByRole('button', { name: 'Preview & Edit Resume' })
+    const pdfButton = screen.getByRole('button', { name: 'Download PDF' })
+    const wordButton = screen.getByRole('button', { name: 'Download DOCX' })
+    expect(previewButton).toBeDisabled()
+    expect(pdfButton).toBeDisabled()
+    expect(wordButton).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
+
+    expect(await screen.findByText(/demo resume is ready/i)).toBeInTheDocument()
+    expect(previewButton).toBeEnabled()
+    expect(pdfButton).toBeEnabled()
+    expect(wordButton).toBeEnabled()
+    expect(useResumeStore.getState().generatedResumeSfdt).toContain('MAYA THOMPSON')
   })
 })

@@ -1,6 +1,7 @@
 import { BarChart3, LoaderCircle, Sparkles, Target } from 'lucide-react'
+import type { ScanMode } from '../../../types/resume'
 
-export type ScanMode = 'ai' | 'quick'
+export type { ScanMode } from '../../../types/resume'
 
 interface ScanOptionsProps {
   disabled: boolean

@@ -12,6 +12,7 @@ import { useResumeStore } from '../../store/resumeStore'
 export function ResumeAnalysisPage() {
   const navigate = useNavigate()
   const result = useResumeStore((state) => state.analysisResult)
+  const selectedScanMode = useResumeStore((state) => state.selectedScanMode)
   const setScanAnimationVisible = useResumeStore((state) => state.setScanAnimationVisible)
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function ResumeAnalysisPage() {
             <MatchScore score={result.resume_score_in_percentage} status={result.resume_status} />
             <ResumeStatusSummary status={result.resume_status} />
           </Card>
-          <ResumeImprovementTabs result={result} />
+          <ResumeImprovementTabs key={selectedScanMode ?? 'quick'} result={result} />
         </div>
         <Card className="analysis-layout__right">
           <SkillsComparison result={result} />
