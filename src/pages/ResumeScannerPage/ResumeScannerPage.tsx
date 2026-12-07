@@ -1,13 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/ui/Card/Card'
 import { useAnalyzeResumeMutation } from '../../features/resume-analysis/hooks/useAnalyzeResumeMutation'
 import { JobDescriptionInput } from '../../features/resume-scanner/components/JobDescriptionInput'
 import { ResumeInput } from '../../features/resume-scanner/components/ResumeInput'
-import { ScanResumeButton } from '../../features/resume-scanner/components/ScanResumeButton'
+import {
+  ScanOptions,
+  type ScanMode,
+} from '../../features/resume-scanner/components/ScanOptions'
 import {
   resumeScannerSchema,
   type ResumeScannerFormValues,
@@ -19,6 +22,7 @@ export function ResumeScannerPage() {
   const jobDescription = useResumeStore((state) => state.jobDescription)
   const resetAnalysis = useResumeStore((state) => state.resetAnalysis)
   const analyzeMutation = useAnalyzeResumeMutation()
+  const [activeScanMode, setActiveScanMode] = useState<ScanMode>()
 
   const {
     handleSubmit,
@@ -45,6 +49,14 @@ export function ResumeScannerPage() {
     })
   }
 
+  const runScan = (mode: ScanMode) => {
+    if (analyzeMutation.isPending) return
+    setActiveScanMode(mode)
+    void handleSubmit(onSubmit)()
+  }
+
+  const isScanDisabled = !resumeText.trim() || !jobDescription.trim()
+
   return (
     <main className="scanner-page">
       <div className="scanner-header">
@@ -66,7 +78,12 @@ export function ResumeScannerPage() {
             <JobDescriptionInput error={errors.jobDescription?.message} />
           </div>
           <div className="scanner-card__actions">
-            <ScanResumeButton isPending={analyzeMutation.isPending} />
+            <ScanOptions
+              disabled={isScanDisabled}
+              isPending={analyzeMutation.isPending}
+              activeMode={activeScanMode}
+              onScan={runScan}
+            />
           </div>
         </Card>
 

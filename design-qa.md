@@ -1,58 +1,47 @@
-**Comparison Setup**
-
-- Source visual truth: user-provided ATS Optimizer landing-page screenshot in the current conversation.
-- Source dimensions: 1024 × 1536 px.
-- Implementation URL: `http://terminal.local:4173/ats-web/`.
-- Intended viewport: 1024 × 1536 CSS px at device scale factor 1, plus checks at 1440, 1280, 1024, 768, 390, and 320 CSS px.
-- State: landing page default state.
-- Implementation screenshot: unavailable because no browser surface is connected to this session.
-- Density normalization: not applicable until a browser-rendered implementation screenshot can be captured.
-
 **Findings**
 
-- [P1] Browser-rendered comparison is unavailable
-  Location: complete landing page.
-  Evidence: the supplied reference is visible, but browser discovery returned no available browser surface, so the implementation could not be captured at a matching viewport.
-  Impact: typography, visual proportions, spacing, responsive reflow, icon rendering, and interactive browser states cannot be verified against the source from rendered evidence.
-  Fix: connect the in-app browser, capture the implementation at the specified desktop and mobile viewports, place it beside the reference, and resolve any P0/P1/P2 differences.
+- [Blocked] A browser-rendered comparison could not be captured.
+  Location: `/resume-scanner`, desktop and mobile views.
+  Evidence: the required in-app browser connection returned `Browser is not available: iab`.
+  Impact: layout fidelity, responsive wrapping, hover/focus presentation, and browser console state could not be visually certified against the source.
+  Fix: repeat the screenshot comparison when the in-app browser is available.
 
-**Required Fidelity Surfaces**
+**Open Questions**
 
-- Fonts and typography: the implementation uses the existing Inter/system sans stack with source-matched navy hierarchy, but rendered verification is blocked.
-- Spacing and layout rhythm: the navbar, two-column hero, process cards, five-feature row, pricing cards, FAQ grid, CTA, and footer follow the source composition in code; rendered verification is blocked.
-- Colors and visual tokens: existing navy, blue, muted text, border, and surface tokens are reused; rendered verification is blocked.
-- Image quality and asset fidelity: a dedicated transparent ATS match illustration was generated for the hero and placed with intrinsic dimensions; rendered sharpness and crop verification are blocked.
-- Copy and content: all requested landing, pricing, FAQ, CTA, and footer content is present, with unsupported Premium capabilities labeled as coming soon.
-
-**Full-view Comparison Evidence**
-
-- The source visual was reviewed from the user-provided screenshot.
-- Browser-rendered implementation evidence is unavailable, so a valid combined comparison could not be produced.
-
-**Focused Region Comparison Evidence**
-
-- Not available for the same browser-connection blocker. Hero, pricing, FAQ, and mobile navigation should receive focused captures when a browser is connected.
-
-**Comparison History**
-
-- Pass 1: blocked before visual comparison because no browser surface was available.
-
-**Primary Interactions Tested**
-
-- Unit tests cover scanner CTA destinations, FAQ expansion state, and billing-toggle state.
-- Production HTTP responses for `/ats-web/` and `/ats-web/resume-scanner` returned 200.
-- Browser click testing, overflow checks, and console-error checks remain blocked.
+- The repository exposes one production analysis service (`/extract_skills`) and no separate AI-detail endpoint. Both scan choices reuse that real service rather than introducing an unsupported API contract or mock result.
 
 **Implementation Checklist**
 
-- Capture desktop and mobile screenshots in the connected browser.
-- Compare navbar proportions, hero wrapping and artwork crop, section spacing, pricing card alignment, FAQ expansion, CTA layout, and footer density.
-- Test mobile navigation, primary scanner navigation, billing toggle, FAQ buttons, and newsletter unavailable state.
-- Check console errors and horizontal overflow at all requested widths.
-- Repeat the visual comparison and fix any P0/P1/P2 differences.
+- [x] Preserve the existing header, navigation, two-column inputs, drag/drop, and paste-text mode.
+- [x] Add a keyboard-accessible Choose File control with the actual accepted formats: PDF, DOCX, and TXT.
+- [x] Add direct AI and quick scan actions with disabled, loading, and error states.
+- [x] Prevent duplicate requests and preserve input after failure.
+- [x] Stack inputs and actions at the existing tablet/mobile breakpoints.
+- [x] Pass production build, ESLint, and automated interaction tests.
+- [ ] Complete browser screenshot comparison and console inspection.
 
 **Follow-up Polish**
 
-- Re-evaluate hero PNG compression after rendered LCP measurement; the scanner route is already code-split from the landing bundle.
+- Recheck exact typography and spacing at the reference viewport once capture is available.
+
+Source visual truth path: user-attached Resume Scanner reference image (1789 x 879 displayed in prompt).
+
+Implementation screenshot path: unavailable; browser capture was blocked.
+
+Viewport: intended desktop comparison 1789 x 879. Responsive rules target widths at or below 980px and 680px.
+
+Source pixel dimensions: 1789 x 879 as displayed. Implementation pixels, CSS size, and density normalization: unavailable.
+
+State: empty upload and job-description inputs; both scan options disabled.
+
+Full-view comparison evidence: blocked because no browser-rendered capture could be produced.
+
+Focused region comparison evidence: blocked for the same reason.
+
+Primary interactions tested: both scan choices, valid/invalid enablement, API payload, duplicate-submission prevention, loading disablement, error messaging, input preservation, independent clear controls, and back navigation.
+
+Console errors checked: blocked because the browser surface was unavailable.
+
+Comparison history: the implementation pass is complete, but no valid screenshot-to-screenshot iteration was possible.
 
 final result: blocked
