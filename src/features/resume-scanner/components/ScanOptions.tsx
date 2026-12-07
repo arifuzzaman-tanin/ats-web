@@ -5,12 +5,13 @@ export type { ScanMode } from '../../../types/resume'
 
 interface ScanOptionsProps {
   disabled: boolean
+  aiDisabled: boolean
   isPending: boolean
   activeMode?: ScanMode
   onScan: (mode: ScanMode) => void
 }
 
-export function ScanOptions({ disabled, isPending, activeMode, onScan }: ScanOptionsProps) {
+export function ScanOptions({ disabled, aiDisabled, isPending, activeMode, onScan }: ScanOptionsProps) {
   const controlsDisabled = disabled || isPending
 
   return (
@@ -29,7 +30,7 @@ export function ScanOptions({ disabled, isPending, activeMode, onScan }: ScanOpt
         <button
           type="button"
           className="scan-option scan-option--ai"
-          disabled={controlsDisabled}
+          disabled={controlsDisabled || aiDisabled}
           onClick={() => onScan('ai')}
         >
           <span className="scan-option__icon" aria-hidden="true">

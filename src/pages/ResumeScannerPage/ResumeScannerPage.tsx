@@ -82,6 +82,7 @@ export function ResumeScannerPage() {
           <div className="scanner-card__actions">
             <ScanOptions
               disabled={isScanDisabled}
+              aiDisabled={!import.meta.env.DEV}
               isPending={analyzeMutation.isPending}
               activeMode={activeScanMode}
               onScan={runScan}
