@@ -10,7 +10,12 @@ const result: ExtractSkillsResponse = {
   resume_score_in_percentage: 78,
   resume_status: 'Excellent',
   skills: [
-    { name: 'React', is_available_in_resume: true },
+    {
+      name: 'React',
+      is_available_in_resume: true,
+      job_description_evidence: ['React'],
+      resume_evidence: ['React applications'],
+    },
     { name: 'Docker', is_available_in_resume: false },
     { name: 'AWS', is_available_in_resume: false },
   ],
@@ -38,6 +43,8 @@ describe('SkillsComparison', () => {
     expect(screen.getByText('Docker')).toBeInTheDocument()
     expect(screen.getByText('AWS')).toBeInTheDocument()
     expect(screen.getByText('React')).toBeInTheDocument()
+    expect(screen.queryByText('Job: React')).not.toBeInTheDocument()
+    expect(screen.queryByText('Resume: React applications')).not.toBeInTheDocument()
   })
 
   it('copies missing and found skill lists', () => {

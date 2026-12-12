@@ -511,6 +511,8 @@
 }
 
 .skill-list__copy {
+  grid-column: 3;
+  grid-row: 1;
   display: grid;
   place-items: center;
 }

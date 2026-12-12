@@ -4,6 +4,10 @@ export type ResumeStatus =
   | 'Good'
   | 'Excellent'
   | 'Best'
+  | 'Poor'
+  | 'Fair'
+  | 'Very Good'
+  | 'Not Applicable'
 
 export type ResumeInputMode = 'upload' | 'paste'
 
@@ -12,11 +16,15 @@ export type ScanMode = 'ai' | 'quick'
 export interface ResumeSkill {
   name: string
   is_available_in_resume: boolean
+  category?: string
+  job_description_evidence?: string[]
+  resume_evidence?: string[]
 }
 
 export interface ExtractSkillsRequest {
   job_description: string
   resume: string
+  scan_mode?: ScanMode
 }
 
 export interface ExtractSkillsResponse {
@@ -27,6 +35,9 @@ export interface ExtractSkillsResponse {
   total_matching_skills_in_resume: number
   total_missing_skills_in_resume: number
   total_required_skills_in_job_description: number
+  score_scope?: string
+  skill_extraction_method?: string
+  warning?: string
 }
 
 export interface UploadedFileMetadata {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import axios from 'axios'
 import { apiClient } from '../../../services/apiClient'
 import { API_ENDPOINTS } from '../../../services/endpoints'
 import type { ExtractSkillsRequest, ExtractSkillsResponse } from '../../../types/resume'
@@ -7,6 +8,9 @@ import { getResumeStatus, isResumeStatus } from '../utils/getResumeStatus'
 const resumeSkillSchema = z.object({
   name: z.string(),
   is_available_in_resume: z.boolean(),
+  category: z.string().optional(),
+  job_description_evidence: z.array(z.string()).optional(),
+  resume_evidence: z.array(z.string()).optional(),
 })
 
 const extractSkillsResponseSchema = z.object({
@@ -17,6 +21,9 @@ const extractSkillsResponseSchema = z.object({
   total_matching_skills_in_resume: z.number(),
   total_missing_skills_in_resume: z.number(),
   total_required_skills_in_job_description: z.number(),
+  score_scope: z.string().optional(),
+  skill_extraction_method: z.string().optional(),
+  warning: z.string().optional(),
 })
 
 export function normalizeExtractSkillsResponse(data: unknown): ExtractSkillsResponse {
@@ -35,6 +42,14 @@ export function normalizeExtractSkillsResponse(data: unknown): ExtractSkillsResp
 export async function extractSkills(
   request: ExtractSkillsRequest,
 ): Promise<ExtractSkillsResponse> {
-  const response = await apiClient.post<unknown>(API_ENDPOINTS.extractSkills, request)
-  return normalizeExtractSkillsResponse(response.data)
+  try {
+    const response = await apiClient.post<unknown>(API_ENDPOINTS.extractSkills, request)
+    return normalizeExtractSkillsResponse(response.data)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const message = (error.response?.data as { error?: unknown } | undefined)?.error
+      if (typeof message === 'string' && message) throw new Error(message, { cause: error })
+    }
+    throw error
+  }
 }

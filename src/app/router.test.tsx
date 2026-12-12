@@ -36,12 +36,12 @@ describe('analysis routing guard', () => {
     expect(screen.getByText('Check Your Resume Against a Job Description')).toBeInTheDocument()
   })
 
-  it('labels AI scan results as dummy data', () => {
+  it('shows the AI resume builder for real AI scan results', () => {
     useResumeStore.getState().setSelectedScanMode('ai')
     useResumeStore.getState().setAnalysisResult({
       comma_separated_missing_skills: '',
       resume_score_in_percentage: 100,
-      resume_status: 'Best',
+      resume_status: 'Excellent',
       skills: [],
       total_matching_skills_in_resume: 0,
       total_missing_skills_in_resume: 0,
@@ -57,8 +57,8 @@ describe('analysis routing guard', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByLabelText('AI feature notice')).toHaveTextContent(
-      'All results shown for this AI scan are dummy data provided for demonstration purposes only.',
-    )
+    expect(screen.getByRole('heading', { name: 'AI Resume Builder' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('AI feature notice')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Build your tailored prompt' })).not.toBeInTheDocument()
   })
 })

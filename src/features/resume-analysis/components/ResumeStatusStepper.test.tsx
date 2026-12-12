@@ -17,4 +17,18 @@ describe('ResumeStatusStepper', () => {
     )
     expect(screen.getByText('Best').closest('.status-stepper__step')).not.toHaveClass('is-active')
   })
+
+  it('uses AI status bands for an AI scan', () => {
+    render(<ResumeStatusStepper status="Very Good" isAi />)
+
+    expect(screen.getByText('Poor').closest('.status-stepper__step')).toHaveClass('is-active')
+    expect(screen.getByText('Very Good').closest('.status-stepper__step')).toHaveClass(
+      'is-active',
+      'is-current',
+    )
+    expect(screen.getByText('Excellent').closest('.status-stepper__step')).not.toHaveClass(
+      'is-active',
+    )
+    expect(screen.queryByText('Best')).not.toBeInTheDocument()
+  })
 })
