@@ -104,6 +104,8 @@
 }
 
 .resume-input-shell {
+  --toggle-bottom: 2.45rem;
+  --toggle-height: 70px;
   position: relative;
 }
 
@@ -131,6 +133,10 @@
   padding: 2rem;
   color: $color-muted;
   cursor: pointer;
+
+  &:not(.resume-upload--selected) {
+    padding-bottom: calc(var(--toggle-bottom) + var(--toggle-height) + 1rem);
+  }
 
   &--selected {
     border-style: solid;
@@ -348,10 +354,10 @@
 .resume-toggle {
   position: absolute;
   left: 50%;
-  bottom: 2.45rem;
+  bottom: var(--toggle-bottom);
   transform: translateX(-50%);
   width: min(230px, calc(100% - 3rem));
-  height: 70px;
+  height: var(--toggle-height);
   border: 1px solid $color-border;
   border-radius: 999px;
   background: #f9fbff;
@@ -967,6 +973,7 @@
 @media (min-width: ($tablet + 1px)) {
   .scanner-page {
     height: 100dvh;
+    min-height: 41rem;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1029,6 +1036,8 @@
   }
 
   .resume-input-shell {
+    --toggle-bottom: clamp(1rem, 3vh, 2.45rem);
+    --toggle-height: clamp(58px, 7.5vh, 70px);
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -1058,11 +1067,6 @@
     width: clamp(76px, 13vh, 120px);
     height: clamp(76px, 13vh, 120px);
     margin-bottom: clamp(0.55rem, 1.6vh, 1rem);
-  }
-
-  .resume-toggle {
-    bottom: clamp(1rem, 3vh, 2.45rem);
-    height: clamp(58px, 7.5vh, 70px);
   }
 
   .scanner-actions {
