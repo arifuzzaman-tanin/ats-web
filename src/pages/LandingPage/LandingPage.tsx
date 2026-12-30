@@ -11,12 +11,13 @@ const scannerPath = '/resume-scanner'
 const processSteps = [
   { icon: FileUp, title: 'Upload or Paste', description: 'Upload your resume and paste the target job description.' },
   { icon: BarChart3, title: 'Analyze Your Match', description: 'Get an estimated ATS score and a breakdown of matched and missing skills.' },
-  { icon: PencilLine, title: 'Improve and Apply', description: 'Use tailored recommendations to strengthen your resume.' },
+  { icon: PencilLine, title: 'Improve and Apply', description: 'After an AI scan, generate a tailored draft and review it before you apply.' },
 ]
 const features = [
   { icon: BarChart3, title: 'Accurate ATS Analysis', description: 'See how well your resume matches a role with structured compatibility analysis.' },
   { icon: FileSearch, title: 'Skill Gap Identification', description: 'Find matched skills, missing skills, and important job requirements.' },
   { icon: Lightbulb, title: 'Actionable Suggestions', description: 'Get focused recommendations to improve your resume for the specific role.' },
+  { icon: Sparkles, title: 'AI Resume Builder', description: 'Choose Scan with AI to tailor your resume to the role. Edit the draft and download it as a PDF or DOCX.' },
   { icon: LockKeyhole, title: 'Privacy by Design', description: 'Files are processed for your scan; the app does not persist uploaded documents.' },
   { icon: ShieldCheck, title: 'Free Forever', description: 'Use every available feature without subscriptions, trials, upgrades, or paywalls.' },
 ]
@@ -24,7 +25,7 @@ const faqs = [
   { question: 'How does ATS Optimizer work?', answer: 'ATS Optimizer compares your resume with a target job description, identifies matching and missing skills, highlights important keywords, and provides a compatibility analysis with practical recommendations.' },
   { question: 'Is my data safe and private?', answer: 'Uploaded files are converted to text in your browser, then the resume and job description are sent to the configured analysis service for processing. This web app does not persist uploaded documents. Processing and retention by the configured API should be confirmed in its deployment policy before sharing sensitive information.' },
   { question: 'Is ATS Optimizer really free?', answer: 'Yes. Every available feature is free to use forever, with no subscription, trial, upgrade, or credit card required.' },
-  { question: 'What is included?', answer: 'You can scan your resume, review your compatibility score, compare matched and missing skills, inspect important keywords, and build a tailored improvement prompt.' },
+  { question: 'How does Scan with AI differ from Quick Scan?', answer: 'Quick Scan gives you a match score and a prompt you can use to improve your resume. Scan with AI gives you detailed feedback and opens the AI Resume Builder in your results. Select Generate Resume to create a draft based on your experience and the job description. You can then check the updated score, edit the draft, and download it as a PDF or DOCX.' },
 ]
 
 function Logo() {
@@ -115,7 +116,7 @@ function HeroSection() {
       <div className="hero__content">
         <p className="hero__eyebrow"><Sparkles size={16} aria-hidden="true" /> Resume-to-job match intelligence</p>
         <h1 id="hero-title">Match Your Resume<br />to the Job<br /><span>Before You Apply</span></h1>
-        <p className="hero__description">Compare your resume with any job description, uncover missing skills, identify important keywords, and get clear recommendations to improve your chances.</p>
+        <p className="hero__description">Compare your resume with a job description and spot missing skills and keywords. Choose Scan with AI to turn your experience into a tailored resume you can edit and download.</p>
         <div className="hero__actions">
           <Link className="landing-button landing-button--primary landing-button--large" to={scannerPath}>Scan My Resume Free <ArrowRight aria-hidden="true" /></Link>
           <a className="landing-button landing-button--outline landing-button--large" href="#how-it-works"><Play aria-hidden="true" /> See How It Works</a>
