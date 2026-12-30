@@ -57,7 +57,8 @@ export function ResumeDocumentEditor({ sfdt, fileName, onSave, onClose }: Resume
     try {
       const editor = editorRef.current?.documentEditor
       if (!editor) throw new Error('The document editor could not be initialized.')
-      editor.setProperties({ enableWordExport: true, enableSfdtExport: true, documentName: fileName })
+      editor.setProperties({ enableWordExport: true, enableSfdtExport: true, documentName: fileName,
+        documentEditorSettings: { optimizeSfdt: false } })
       editor.open(sfdt)
       editor.zoomFactor = 0.9
       setIsReady(true)
@@ -97,8 +98,9 @@ export function ResumeDocumentEditor({ sfdt, fileName, onSave, onClose }: Resume
         await downloadTextPdfFromSfdt(current, fileName)
       }
       setStatus(`${format.toUpperCase()} downloaded`)
-    } catch {
-      setError(`Unable to create the ${format.toUpperCase()} file. Please try again.`)
+    } catch (caughtError) {
+      const detail = caughtError instanceof Error ? ` ${caughtError.message}` : ''
+      setError(`Unable to create the ${format.toUpperCase()} file.${detail}`)
     } finally {
       setIsExporting(null)
     }

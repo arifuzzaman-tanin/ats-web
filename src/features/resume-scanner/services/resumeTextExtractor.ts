@@ -1,4 +1,5 @@
 import mammoth from 'mammoth'
+import JSZip from 'jszip'
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url'
 
@@ -32,8 +33,9 @@ async function extractPdfText(file: File): Promise<string> {
     const page = await pdf.getPage(pageNumber)
     const textContent = await page.getTextContent()
     const text = textContent.items
-      .map((item) => ('str' in item ? item.str : ''))
-      .join(' ')
+      .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
+      .join('')
+      .replace(/[ \t]+\n/g, '\n')
       .trim()
 
     if (text) pageTexts.push(text)
@@ -43,8 +45,28 @@ async function extractPdfText(file: File): Promise<string> {
 }
 
 async function extractDocxText(file: File): Promise<string> {
-  const { value } = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })
-  return value
+  const arrayBuffer = await file.arrayBuffer()
+  const { value } = await mammoth.extractRawText({ arrayBuffer })
+  // Mammoth reads the document body. Word often stores contact details separately.
+  const archive = await JSZip.loadAsync(arrayBuffer)
+  const extraLines = new Set<string>()
+  for (const part of archive.file(/^word\/(?:header|footer)\d*\.xml$/i)) {
+    const xml = new DOMParser().parseFromString(await part.async('string'), 'application/xml')
+    for (const paragraph of Array.from(xml.getElementsByTagNameNS('*', 'p'))) {
+      const line = Array.from(paragraph.getElementsByTagNameNS('*', '*'))
+        .map(node => {
+          if (node.localName === 't') return node.textContent
+          if (node.localName === 'tab') return ' | '
+          if (node.localName === 'br') return '\n'
+          return ''
+        })
+        .join('').trim()
+      if (line && !value.includes(line) && !/^(?:page\s*)?\d+(?:\s+of\s+\d+)?$/i.test(line)) {
+        extraLines.add(line)
+      }
+    }
+  }
+  return [...extraLines, value].join('\n')
 }
 
 export async function extractResumeText(file: File): Promise<string> {

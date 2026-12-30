@@ -1,8 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { demoResume } from '../mocks/demoResume'
-import { formattedTextToSfdt, parseSfdt } from './resumeDocumentConversion'
+import { formattedTextToSfdt, parseSfdt, resumePlainText } from './resumeDocumentConversion'
 
 describe('resumeDocumentConversion', () => {
+  it('groups multiline contacts, skill labels, role headings and dates for export', () => {
+    const sfdt = formattedTextToSfdt([
+      '# Alex Example', '416-555-0100 | alex@example.org', '25 King Street', 'Toronto, ON',
+      '## Skills', '- Languages: Python, SQL', '## Experience', '### Developer, Example Inc.',
+      '**Toronto, ON | 2020 - Present**', '- Built **Python** services.',
+    ].join('\n'))
+    const blocks = parseSfdt(sfdt).sections[0].blocks
+    for (const block of blocks.slice(0, 4)) {
+      expect(block.paragraphFormat).toMatchObject({ textAlignment: 'Center', keepWithNext: true })
+    }
+    expect(blocks[5].inlines?.[0].characterFormat?.bold).toBe(true)
+    expect(blocks[5].inlines?.[1].characterFormat?.bold).toBeFalsy()
+    expect(blocks[5].paragraphFormat?.listFormat).toBeUndefined()
+    for (const block of blocks.slice(6, 9)) expect(block.paragraphFormat?.keepWithNext).toBe(true)
+    expect(blocks[9].paragraphFormat?.keepLinesTogether).toBe(true)
+    expect(blocks[9].paragraphFormat?.listFormat?.listId).toBe(0)
+  })
+
+  it('preserves phone, address and email underscores in the generated document', () => {
+    const contact = '+1 (416) 555-0100 | alex_test_dev+jobs@example.org\n25 King St, Toronto, ON'
+    expect(resumePlainText(formattedTextToSfdt('# Alex\n' + contact))).toBe('Alex\n' + contact)
+  })
+
   it('converts formatted resume text into a multi-section-ready SFDT document', () => {
     const sfdt = formattedTextToSfdt(demoResume)
     const document = parseSfdt(sfdt)

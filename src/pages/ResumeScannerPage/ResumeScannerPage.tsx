@@ -43,10 +43,11 @@ export function ResumeScannerPage() {
     setValue('jobDescription', jobDescription, { shouldValidate: false })
   }, [jobDescription, resumeText, setValue])
 
-  const onSubmit = (values: ResumeScannerFormValues) => {
+  const submitScan = (values: ResumeScannerFormValues, mode: ScanMode) => {
     analyzeMutation.mutate({
       resume: values.resumeText,
       job_description: values.jobDescription,
+      scan_mode: mode,
     })
   }
 
@@ -54,7 +55,7 @@ export function ResumeScannerPage() {
     if (analyzeMutation.isPending) return
     setActiveScanMode(mode)
     setSelectedScanMode(mode)
-    void handleSubmit(onSubmit)()
+    void handleSubmit((values) => submitScan(values, mode))()
   }
 
   const isScanDisabled = !resumeText.trim() || !jobDescription.trim()
@@ -73,7 +74,11 @@ export function ResumeScannerPage() {
         </header>
       </div>
 
-      <form className="scanner-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form
+        className="scanner-form"
+        onSubmit={handleSubmit((values) => submitScan(values, 'quick'))}
+        noValidate
+      >
         <Card className="scanner-card">
           <div className="scanner-card__grid" aria-busy={analyzeMutation.isPending}>
             <ResumeInput error={errors.resumeText?.message} />

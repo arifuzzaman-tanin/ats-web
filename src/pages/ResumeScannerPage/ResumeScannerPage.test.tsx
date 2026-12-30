@@ -57,6 +57,7 @@ describe('resume scanner flow', () => {
       expect(post).toHaveBeenCalledWith('/extract_skills', {
         resume: 'Experienced software developer',
         job_description: 'Looking for a software developer',
+        scan_mode: scanOption === 'Scan with AI' ? 'ai' : 'quick',
       }),
     )
     expect(useResumeStore.getState().selectedScanMode).toBe(

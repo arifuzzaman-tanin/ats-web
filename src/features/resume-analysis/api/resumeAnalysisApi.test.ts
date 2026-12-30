@@ -25,7 +25,7 @@ describe('resumeAnalysisApi transformation', () => {
     expect(summary.foundSkillNames).toEqual(['python'])
   })
 
-  it('sends only the resume and job description in the request body', async () => {
+  it('sends the selected scan mode in the request body', async () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {
         comma_separated_missing_skills: '',
@@ -38,11 +38,12 @@ describe('resumeAnalysisApi transformation', () => {
       },
     })
 
-    await extractSkills({ resume: 'Resume', job_description: 'Job' })
+    await extractSkills({ resume: 'Resume', job_description: 'Job', scan_mode: 'ai' })
 
     expect(post).toHaveBeenCalledWith('/extract_skills', {
       resume: 'Resume',
       job_description: 'Job',
+      scan_mode: 'ai',
     })
   })
 })

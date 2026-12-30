@@ -6,6 +6,10 @@ export const RESUME_STATUS_COLORS: Record<ResumeStatus, string> = {
   Good: '#10b981',
   Excellent: '#2563eb',
   Best: '#7c3aed',
+  Poor: '#ef4444',
+  Fair: '#f59e0b',
+  'Very Good': '#2563eb',
+  'Not Applicable': '#64748b',
 }
 
 export const RESUME_STATUSES: ResumeStatus[] = [
@@ -14,6 +18,14 @@ export const RESUME_STATUSES: ResumeStatus[] = [
   'Good',
   'Excellent',
   'Best',
+]
+
+export const AI_RESUME_STATUSES: ResumeStatus[] = [
+  'Poor',
+  'Fair',
+  'Good',
+  'Very Good',
+  'Excellent',
 ]
 
 export function isResumeStatus(value: unknown): value is ResumeStatus {

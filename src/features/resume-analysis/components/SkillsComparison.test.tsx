@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { SkillsComparison } from './SkillsComparison'
+import { useResumeStore } from '../../../store/resumeStore'
 
 let writeTextMock: ReturnType<typeof vi.fn>
 
@@ -10,7 +11,12 @@ const result: ExtractSkillsResponse = {
   resume_score_in_percentage: 78,
   resume_status: 'Excellent',
   skills: [
-    { name: 'React', is_available_in_resume: true },
+    {
+      name: 'React',
+      is_available_in_resume: true,
+      job_description_evidence: ['React'],
+      resume_evidence: ['React applications'],
+    },
     { name: 'Docker', is_available_in_resume: false },
     { name: 'AWS', is_available_in_resume: false },
   ],
@@ -21,6 +27,7 @@ const result: ExtractSkillsResponse = {
 
 describe('SkillsComparison', () => {
   beforeEach(() => {
+    useResumeStore.getState().resetAll()
     writeTextMock = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -38,6 +45,8 @@ describe('SkillsComparison', () => {
     expect(screen.getByText('Docker')).toBeInTheDocument()
     expect(screen.getByText('AWS')).toBeInTheDocument()
     expect(screen.getByText('React')).toBeInTheDocument()
+    expect(screen.queryByText('Job: React')).not.toBeInTheDocument()
+    expect(screen.queryByText('Resume: React applications')).not.toBeInTheDocument()
   })
 
   it('copies missing and found skill lists', () => {
@@ -57,5 +66,41 @@ describe('SkillsComparison', () => {
 
     expect(writeTextMock).toHaveBeenCalledWith('Docker')
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Copied')
+  })
+
+  it('dismisses a missing skill and confirms it for resume generation', () => {
+    render(<SkillsComparison result={result} />)
+
+    fireEvent.click(screen.getByLabelText('Remove Docker from missing skills'))
+
+    expect(screen.queryByText('Docker')).not.toBeInTheDocument()
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['Docker'])
+  })
+
+  it('selects all missing AI skills by default and respects unchecked skills on rescan', () => {
+    useResumeStore.getState().setSelectedScanMode('ai')
+    useResumeStore.getState().setAnalysisResult(result)
+    render(<SkillsComparison result={result} />)
+    const checkbox = screen.getByRole('checkbox', { name: 'I have Docker' })
+    expect(checkbox).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'I have AWS' })).toBeChecked()
+    expect(screen.getByLabelText('Missing skills')).toHaveTextContent('Docker')
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['Docker', 'AWS'])
+    fireEvent.click(checkbox)
+    expect(checkbox).not.toBeChecked()
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['AWS'])
+    fireEvent.click(checkbox)
+    expect(checkbox).toBeChecked()
+  })
+
+  it('keeps exclusions through generation and resets them on a new scan', () => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode('ai')
+    store.setAnalysisResult(result)
+    store.unconfirmMissingSkill('Docker')
+    store.setGeneratedAnalysisResult(result)
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['AWS'])
+    store.setAnalysisResult(result)
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['Docker', 'AWS'])
   })
 })
