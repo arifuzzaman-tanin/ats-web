@@ -1,8 +1,27 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { ResumeAnalysisPage } from '../../../pages/ResumeAnalysisPage/ResumeAnalysisPage'
+import { extractSkills } from '../../resume-analysis/api/resumeAnalysisApi'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { useResumeStore } from '../../../store/resumeStore'
 import { ResumeImprovementTabs } from './ResumeImprovementTabs'
+import { generateResume } from '../api/resumeOptimizationApi'
+import { formattedTextToSfdt } from '../services/resumeDocumentConversion'
+
+vi.mock('./ResumeDocumentEditor', () => ({
+  ResumeDocumentEditor: ({ onClose }: { onClose: (sfdt: string) => void }) => (
+    <button onClick={() => onClose(formattedTextToSfdt('Edited **React** experience'))}>
+      Close edited document
+    </button>
+  ),
+}))
+
+vi.mock('../api/resumeOptimizationApi', () => ({
+  generateResume: vi.fn().mockResolvedValue('# TEST CANDIDATE\n## Experience\n- Built React applications.'),
+}))
+
+vi.mock('../../resume-analysis/api/resumeAnalysisApi', () => ({ extractSkills: vi.fn() }))
 
 const result: ExtractSkillsResponse = {
   comma_separated_missing_skills: 'Docker',
@@ -16,7 +35,54 @@ const result: ExtractSkillsResponse = {
 
 describe('ResumeImprovementTabs', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(extractSkills).mockResolvedValue(result)
     useResumeStore.getState().resetAll()
+  })
+
+  it('rescans the generated document and updates the visible score and skill groups', async () => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode('ai')
+    store.setResumeText('Original experience')
+    store.setJobDescription('Docker required')
+    store.setAnalysisResult({ ...result, resume_score_in_percentage: 0 })
+    store.setIncludeQuantitativeAchievements(false)
+    store.confirmMissingSkill('Docker')
+    vi.mocked(generateResume).mockResolvedValueOnce('# Candidate\n- Used **Docker**')
+    vi.mocked(extractSkills).mockResolvedValueOnce({
+      ...result, resume_score_in_percentage: 100, resume_status: 'Best',
+      skills: [{ name: 'Docker', is_available_in_resume: true }],
+      total_matching_skills_in_resume: 1, total_missing_skills_in_resume: 0,
+      comma_separated_missing_skills: '',
+    })
+    render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    const score = screen.getByRole('progressbar', { name: 'Resume match score' })
+    expect(score).toHaveAttribute('aria-valuenow', '0')
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
+    expect(await screen.findByText(/Tailored resume match: 100%.*Original match: 0%/)).toBeInTheDocument()
+    expect(extractSkills).toHaveBeenCalledWith({
+      resume: 'Candidate\nUsed Docker', job_description: 'Docker required', scan_mode: 'ai',
+    })
+    expect(score).toHaveAttribute('aria-valuenow', '100')
+    expect(within(screen.getByLabelText('Found skills')).getByText('Docker')).toBeInTheDocument()
+    expect(useResumeStore.getState()).toMatchObject({
+      resumeText: 'Original experience', confirmedMissingSkills: ['Docker'],
+      includeQuantitativeAchievements: false,
+    })
+  })
+
+  it('keeps the generated resume available when scoring fails and retries without regenerating', async () => {
+    useResumeStore.getState().setSelectedScanMode('ai')
+    useResumeStore.getState().setAnalysisResult(result)
+    vi.mocked(extractSkills).mockRejectedValueOnce(new Error('Timeout'))
+    render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('score could not be updated')
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan tailored resume' }))
+    expect(await screen.findByText(/Tailored resume match: 75%.*Original match: 75%/)).toBeInTheDocument()
+    expect(generateResume).toHaveBeenCalledTimes(1)
+    expect(extractSkills).toHaveBeenCalledTimes(2)
   })
 
   it('shows the prompt builder without generation tabs', () => {
@@ -33,6 +99,22 @@ describe('ResumeImprovementTabs', () => {
     expect(
       screen.getByRole('checkbox', { name: 'Strengthen measurable impact' }),
     ).toBeChecked()
+  })
+
+  it('updates coverage after editing the generated text', async () => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode('ai')
+    store.setJobDescription('React role')
+    store.setAnalysisResult(result)
+    store.setGeneratedResumeSfdt(formattedTextToSfdt('Initial draft'))
+    store.setGeneratedAnalysisResult(result)
+    render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview & Edit Resume' }))
+    fireEvent.click(screen.getByText('Close edited document'))
+    await screen.findByText(/tailored resume is ready/i)
+    expect(extractSkills).toHaveBeenCalledWith({
+      resume: 'Edited React experience', job_description: 'React role', scan_mode: 'ai',
+    })
   })
 
   it('checks quantitative achievements by default for every new result', () => {
@@ -70,10 +152,32 @@ describe('ResumeImprovementTabs', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
 
-    expect(await screen.findByText(/demo resume is ready/i)).toBeInTheDocument()
+    expect(await screen.findByText(/tailored resume is ready/i)).toBeInTheDocument()
     expect(previewButton).toBeEnabled()
     expect(pdfButton).toBeEnabled()
     expect(wordButton).toBeEnabled()
-    expect(useResumeStore.getState().generatedResumeSfdt).toContain('MAYA THOMPSON')
+    expect(useResumeStore.getState().generatedResumeSfdt).toContain('TEST CANDIDATE')
+  })
+
+  it('sends every default selection except skills the user unchecked', async () => {
+    useResumeStore.getState().setResumeText('Existing experience')
+    useResumeStore.getState().setJobDescription('Docker and Kubernetes')
+    useResumeStore.getState().setSelectedScanMode('ai')
+    useResumeStore.getState().setAnalysisResult({
+      ...result,
+      skills: [
+        { name: 'Docker', is_available_in_resume: false },
+        { name: 'Kubernetes', is_available_in_resume: false },
+      ],
+    })
+    render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I have Kubernetes' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
+
+    await screen.findByText(/tailored resume is ready/i)
+    expect(generateResume).toHaveBeenCalledWith(expect.objectContaining({
+      confirmed_missing_skills: ['Docker'],
+    }))
   })
 })

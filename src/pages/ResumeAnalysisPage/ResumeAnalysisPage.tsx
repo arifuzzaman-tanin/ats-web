@@ -11,7 +11,10 @@ import { useResumeStore } from '../../store/resumeStore'
 
 export function ResumeAnalysisPage() {
   const navigate = useNavigate()
-  const result = useResumeStore((state) => state.analysisResult)
+  const original = useResumeStore((state) => state.analysisResult)
+  const generated = useResumeStore((state) => state.generatedAnalysisResult)
+  const result = generated ?? original
+  const hasDocument = useResumeStore((state) => Boolean(state.generatedResumeSfdt))
   const selectedScanMode = useResumeStore((state) => state.selectedScanMode)
   const setScanAnimationVisible = useResumeStore((state) => state.setScanAnimationVisible)
 
@@ -35,7 +38,12 @@ export function ResumeAnalysisPage() {
         </div>
         <div>
           <h1>Resume analysis</h1>
-          <p>Your match score, keyword coverage, and next steps in one place.</p>
+          <p aria-live="polite">
+            {generated && original
+              ? `Tailored resume match: ${generated.resume_score_in_percentage}% · Original match: ${original.resume_score_in_percentage}%`
+              : hasDocument ? 'Showing the original resume’s score and skills.'
+                : 'Your match score, keyword coverage, and next steps in one place.'}
+          </p>
         </div>
       </header>
 

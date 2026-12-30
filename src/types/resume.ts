@@ -53,3 +53,15 @@ export interface ResumeOptimizationRequest {
   foundSkills: string[]
   includeQuantitativeAchievements: boolean
 }
+
+export interface GenerateResumeRequest {
+  resume: string
+  job_description: string
+  include_quantitative_achievements: boolean
+  confirmed_missing_skills: string[]
+  scan_keywords?: string[]
+}
+
+export interface GenerateResumeResponse {
+  resume: string
+}

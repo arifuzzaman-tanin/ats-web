@@ -1,6 +1,7 @@
-import { Check, CircleAlert, Copy, ListChecks, Sparkles } from 'lucide-react'
+import { Check, CircleAlert, Copy, ListChecks, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { Tooltip } from '../../../components/ui/Tooltip/Tooltip'
+import { useResumeStore } from '../../../store/resumeStore'
 import type { ExtractSkillsResponse, ResumeSkill } from '../../../types/resume'
 import { getFoundSkills, getMissingSkills, toSkillNames } from '../utils/skillUtils'
 
@@ -14,12 +15,17 @@ function SkillRows({
   skills,
   available,
   label,
+  onDismiss,
 }: {
   skills: ResumeSkill[]
   available: boolean
   label: string
+  onDismiss?: (skill: string) => void
 }) {
   const [copiedSkill, setCopiedSkill] = useState<string | null>(null)
+  const isAi = useResumeStore(state => state.selectedScanMode === 'ai')
+  const confirmed = useResumeStore(state => state.confirmedMissingSkills)
+  const unconfirm = useResumeStore(state => state.unconfirmMissingSkill)
 
   const copySkill = async (skillName: string) => {
     await navigator.clipboard.writeText(skillName)
@@ -38,7 +44,7 @@ function SkillRows({
             {available ? <Check size={15} /> : <CircleAlert size={15} />}
           </span>
           <span className="skill-list__name">{skill.name}</span>
-          <span className="skill-list__copy">
+          <span className="skill-list__actions">
             <Tooltip label={copiedSkill === skill.name ? 'Copied' : `Copy ${skill.name}`}>
               <button
                 type="button"
@@ -56,6 +62,26 @@ function SkillRows({
                 )}
               </button>
             </Tooltip>
+            {onDismiss && isAi ? (
+              <label className="skill-confirm">
+                <input type="checkbox" aria-label={`I have ${skill.name}`}
+                  checked={confirmed.includes(skill.name)}
+                  onChange={event => event.target.checked ? onDismiss(skill.name) : unconfirm(skill.name)}
+                />
+                I have this
+              </label>
+            ) : onDismiss ? (
+              <Tooltip label={`I have ${skill.name}`}>
+                <button
+                  type="button"
+                  className="icon-action skill-row-dismiss"
+                  aria-label={`Remove ${skill.name} from missing skills`}
+                  onClick={() => onDismiss(skill.name)}
+                >
+                  <X size={17} />
+                </button>
+              </Tooltip>
+            ) : null}
           </span>
         </li>
       ))}
@@ -66,7 +92,11 @@ function SkillRows({
 
 export function SkillsComparison({ result }: SkillsComparisonProps) {
   const [copiedGroup, setCopiedGroup] = useState<CopyGroup | null>(null)
+  const confirmedMissingSkills = useResumeStore((state) => state.confirmedMissingSkills)
+  const confirmMissingSkill = useResumeStore((state) => state.confirmMissingSkill)
+  const isAi = useResumeStore(state => state.selectedScanMode === 'ai')
   const missingSkills = getMissingSkills(result.skills)
+    .filter((skill) => isAi || !confirmedMissingSkills.includes(skill.name))
   const foundSkills = getFoundSkills(result.skills)
 
   const copySkills = async (group: CopyGroup, skills: ResumeSkill[]) => {
@@ -84,7 +114,8 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
           </span>
           <div>
             <h2 id="skills-comparison-title">Your skills at a glance</h2>
-            <p>See what matches the role and what you may want to add or highlight.</p>
+            <p>{isAi ? 'All missing skills start checked. Uncheck any you don’t have before generating your resume.'
+              : 'See what matches the role and what you may want to add or highlight.'}</p>
           </div>
         </div>
       </div>
@@ -99,7 +130,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
               </div>
             </div>
             <div className="skill-group__actions">
-              <span className="skill-group__count">{result.total_missing_skills_in_resume}</span>
+              <span className="skill-group__count">{missingSkills.length}</span>
               <Tooltip label="Copy skills not found in your resume">
                 <button
                   type="button"
@@ -114,7 +145,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
               </Tooltip>
             </div>
           </div>
-          <SkillRows skills={missingSkills} available={false} label="Missing skills" />
+          <SkillRows skills={missingSkills} available={false} label="Missing skills" onDismiss={confirmMissingSkill} />
         </section>
 
         <section className="skill-group skill-group--matched" aria-labelledby="matched-skills-title">

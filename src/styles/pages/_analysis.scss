@@ -478,7 +478,8 @@
   &:focus-within {
     background: #f9fbff;
 
-    .skill-row-copy {
+    .skill-row-copy,
+    .skill-row-dismiss {
       opacity: 1;
     }
   }
@@ -510,11 +511,27 @@
   overflow-wrap: anywhere;
 }
 
-.skill-list__copy {
+.skill-list__actions {
   grid-column: 3;
   grid-row: 1;
-  display: grid;
+  display: flex;
   place-items: center;
+}
+
+.skill-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $color-primary;
+  cursor: pointer;
+  white-space: nowrap;
+
+  input {
+    accent-color: $color-primary;
+    cursor: pointer;
+  }
 }
 
 .skill-list__empty {
@@ -561,7 +578,8 @@
   }
 }
 
-.skill-row-copy {
+.skill-row-copy,
+.skill-row-dismiss {
   display: inline-flex;
   align-items: center;
   min-height: 1.2rem;
@@ -581,6 +599,12 @@
     color: $color-navy;
     background: #eef4ff;
   }
+}
+
+.skill-row-dismiss:hover,
+.skill-row-dismiss:focus-visible {
+  color: #b42318;
+  background: rgba($color-error, 0.08);
 }
 
 @container (min-width: 700px) {

@@ -21,6 +21,9 @@ export interface SfdtParagraph {
     afterSpacing?: number
     lineSpacing?: number
     lineSpacingType?: string
+    keepWithNext?: boolean
+    keepLinesTogether?: boolean
+    widowControl?: boolean
     listFormat?: { listId: number; listLevelNumber: number }
   }
   inlines?: SfdtInline[]
@@ -41,12 +44,16 @@ export interface ResumeSfdt {
   enforcement?: boolean
 }
 
-const NORMAL_FONT = 'Aptos'
+const NORMAL_FONT = 'Arial'
+const INK = '#1F2937'
+const NAVY = '#152E4B'
+const ACCENT = '#155575'
+const MUTED = '#43566A'
 
 function parseInlineMarkdown(text: string, baseFormat: SfdtCharacterFormat = {}): SfdtInline[] {
-  const cleanText = text.replace(/<[^>]*>/g, '')
+  const cleanText = text.replace(/<([^<>\s]+@[^<>\s]+)>/g, '$1').replace(/<[^>]*>/g, '')
   const tokens: SfdtInline[] = []
-  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g
+  const pattern = /(\*\*[^*]+\*\*|(?<!\w)__[^_]+__(?!\w)|\*[^*]+\*|(?<!\w)_[^_]+_(?!\w))/g
   let cursor = 0
 
   for (const match of cleanText.matchAll(pattern)) {
@@ -77,6 +84,7 @@ function makeParagraph(
     before?: number
     after?: number
     list?: boolean
+    keepNext?: boolean
     format?: SfdtCharacterFormat
   } = {},
 ): SfdtParagraph {
@@ -86,63 +94,91 @@ function makeParagraph(
       textAlignment: options.alignment ?? 'Left',
       beforeSpacing: options.before ?? 0,
       afterSpacing: options.after ?? 4,
-      lineSpacing: 1.08,
+      lineSpacing: 1.1,
       lineSpacingType: 'Multiple',
+      keepWithNext: options.keepNext ?? false,
+      keepLinesTogether: Boolean(options.list || options.keepNext),
+      widowControl: true,
       ...(options.list ? { listFormat: { listId: 0, listLevelNumber: 0 } } : {}),
     },
-    inlines: parseInlineMarkdown(text, { fontFamily: NORMAL_FONT, fontSize: 10.5, ...options.format }),
+    inlines: parseInlineMarkdown(text, { fontFamily: NORMAL_FONT, fontSize: 10.5, fontColor: INK, ...options.format }),
   }
 }
 
 /** Converts Markdown-like LLM output into the editor's native SFDT document. */
 export function formattedTextToSfdt(formattedText: string): string {
   const blocks: SfdtParagraph[] = []
-  const lines = formattedText.replace(/\r\n/g, '\n').trim().split('\n')
+  const lines = formattedText.split(/\r?\n/).map(line => line.trim())
+    .filter(line => line && !/^(?:```(?:markdown|md)?|---+|\*\*\*+)$/i.test(line))
+  let inHeader = false
+  let skillsSection = false
+  let afterEntry = false
 
   lines.forEach((sourceLine, index) => {
     const line = sourceLine.trim()
-    const nextLine = lines[index + 1]?.trim() ?? ''
-    if (!line) return
-
-    if (/^#\s+/.test(line)) {
+    if (/^#\s+/.test(line) || (index === 0 && /^[\p{L} .’'*-]+$/u.test(line) && line.length < 80 &&
+      lines.slice(1, 5).some(next => /@|\d{3}[-. ]\d{4}/.test(next)))) {
+      inHeader = true
       blocks.push(makeParagraph(line.replace(/^#\s+/, ''), {
         styleName: 'Title',
         alignment: 'Center',
-        after: 2,
-        format: { bold: true, fontSize: 22, fontColor: '#12315B' },
+        after: 4,
+        keepNext: true,
+        format: { bold: true, fontSize: 23, fontColor: NAVY },
       }))
       return
     }
-    if (/^##\s+/.test(line)) {
-      blocks.push(makeParagraph(line.replace(/^##\s+/, ''), {
+    const heading = line.replace(/^##\s+/, '').replace(/\*\*/g, '').replace(/:$/, '')
+    if (/^##\s+/.test(line) || /^(?:(?:professional|career|work|technical|core) )?(summary|experience|skills|education|certifications|projects|competencies)$/i.test(heading)) {
+      inHeader = false
+      afterEntry = false
+      skillsSection = /skills|competencies|technologies|expertise/i.test(heading)
+      blocks.push(makeParagraph(heading.toUpperCase(), {
         styleName: 'Heading 1',
-        before: 10,
+        before: 11,
         after: 5,
-        format: { bold: true, fontSize: 12, fontColor: '#12315B' },
+        keepNext: true,
+        format: { bold: true, fontSize: 11.5, fontColor: ACCENT },
       }))
       return
     }
     if (/^###\s+/.test(line)) {
+      inHeader = false
+      afterEntry = true
       blocks.push(makeParagraph(line.replace(/^###\s+/, ''), {
         styleName: 'Heading 2',
-        before: 7,
-        after: 2,
-        format: { bold: true, fontSize: 11, fontColor: '#1D4F91' },
+        before: blocks.at(-1)?.paragraphFormat?.styleName === 'Heading 1' ? 0 : 7,
+        after: 3,
+        keepNext: true,
+        format: { bold: true, fontSize: 11.5, fontColor: NAVY },
       }))
       return
     }
-    if (/^[-*•]\s+/.test(line)) {
-      blocks.push(makeParagraph(line.replace(/^[-*•]\s+/, ''), { list: true, after: 2 }))
+    const isBullet = /^[-*•]\s+/.test(line)
+    const content = line.replace(/^[-*•]\s+/, '')
+    const isDate = afterEntry && !isBullet && /\b(?:19|20)\d{2}\b|\bpresent\b/i.test(line)
+    afterEntry = false
+    if (isDate) {
+      blocks.push(makeParagraph(line.replace(/\*\*/g, ''), {
+        keepNext: true, after: 4, format: { fontSize: 10, fontColor: MUTED },
+      }))
       return
     }
-
-    const isContactLine = index < 5 && /@|linkedin|\(\d{3}\)/i.test(line)
-    const isSubtitle = index < 4 && /^\*\*.*\*\*$/.test(line) && !nextLine.startsWith('##')
-    blocks.push(makeParagraph(line.replace(/\s{2,}$/g, ''), {
-      alignment: isContactLine || isSubtitle ? 'Center' : 'Left',
-      after: isContactLine ? 8 : 4,
-      format: isSubtitle ? { bold: true, fontSize: 12, fontColor: '#1D4F91' } : undefined,
-    }))
+    if (inHeader && !isBullet && line.length < 180) {
+      const subtitle = /^\*\*.*\*\*$/.test(line)
+      blocks.push(makeParagraph(line, {
+        alignment: 'Center', after: 2, keepNext: true,
+        format: { fontSize: subtitle ? 12 : 10, fontColor: subtitle ? ACCENT : MUTED },
+      }))
+      return
+    }
+    inHeader = false
+    if (skillsSection && /^(?:\*\*)?[^:*]{2,42}:(?:\*\*)?\s/.test(content)) {
+      const grouped = content.startsWith('**') ? content : content.replace(/^([^:]+:)/, '**$1**')
+      blocks.push(makeParagraph(grouped, { after: 4 }))
+      return
+    }
+    blocks.push(makeParagraph(content, { list: isBullet, after: 4 }))
   })
 
   const document: ResumeSfdt = {
@@ -159,8 +195,8 @@ export function formattedTextToSfdt(formattedText: string): string {
       },
       blocks,
     }],
-    characterFormat: { fontFamily: NORMAL_FONT, fontSize: 10.5, fontColor: '#172033' },
-    paragraphFormat: { afterSpacing: 4, lineSpacing: 1.08, lineSpacingType: 'Multiple' },
+    characterFormat: { fontFamily: NORMAL_FONT, fontSize: 10.5, fontColor: INK },
+    paragraphFormat: { afterSpacing: 4, lineSpacing: 1.1, lineSpacingType: 'Multiple' },
     defaultTabWidth: 36,
     trackChanges: false,
     enforcement: false,
@@ -178,9 +214,11 @@ export function formattedTextToSfdt(formattedText: string): string {
     }],
     styles: [
       { name: 'Normal', type: 'Paragraph', characterFormat: { fontFamily: NORMAL_FONT, fontSize: 10.5 }, paragraphFormat: { afterSpacing: 4 } },
-      { name: 'Title', type: 'Paragraph', characterFormat: { fontFamily: NORMAL_FONT, fontSize: 22, bold: true }, paragraphFormat: { textAlignment: 'Center', afterSpacing: 2 } },
-      { name: 'Heading 1', type: 'Paragraph', characterFormat: { fontFamily: NORMAL_FONT, fontSize: 12, bold: true }, paragraphFormat: { beforeSpacing: 10, afterSpacing: 5 } },
-      { name: 'Heading 2', type: 'Paragraph', characterFormat: { fontFamily: NORMAL_FONT, fontSize: 11, bold: true }, paragraphFormat: { beforeSpacing: 7, afterSpacing: 2 } },
+      ...['Title', 'Heading 1', 'Heading 2'].map((name, index) => ({
+        name, type: 'Paragraph',
+        characterFormat: { fontFamily: NORMAL_FONT, fontSize: index ? 11.5 : 23, bold: true, fontColor: index === 1 ? ACCENT : NAVY },
+        paragraphFormat: { textAlignment: index ? 'Left' : 'Center', keepWithNext: true },
+      })),
     ],
   }
 
@@ -191,4 +229,11 @@ export function parseSfdt(sfdt: string): ResumeSfdt {
   const parsed = JSON.parse(sfdt) as ResumeSfdt
   if (!Array.isArray(parsed.sections)) throw new Error('The resume document is invalid.')
   return parsed
+}
+
+export function resumePlainText(sfdt: string): string {
+  return parseSfdt(sfdt).sections.flatMap(section => section.blocks)
+    .map(block => block.inlines?.map(inline => inline.text ?? '').join('').trim())
+    .filter(Boolean)
+    .join('\n')
 }

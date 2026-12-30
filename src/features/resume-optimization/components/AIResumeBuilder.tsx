@@ -4,9 +4,10 @@ import { Button } from '../../../components/ui/Button/Button'
 import { Checkbox } from '../../../components/ui/Checkbox/Checkbox'
 import { Tooltip } from '../../../components/ui/Tooltip/Tooltip'
 import { useResumeStore } from '../../../store/resumeStore'
+import { extractSkills } from '../../resume-analysis/api/resumeAnalysisApi'
 import type { ExtractSkillsResponse } from '../../../types/resume'
-import { demoResume } from '../mocks/demoResume'
-import { formattedTextToSfdt } from '../services/resumeDocumentConversion'
+import { generateResume as requestGeneratedResume } from '../api/resumeOptimizationApi'
+import { formattedTextToSfdt, resumePlainText } from '../services/resumeDocumentConversion'
 import { downloadDocxFromSfdt, downloadTextPdfFromSfdt, safeResumeFileName } from '../services/resumeExportService'
 import { ResumeDocumentEditor } from './ResumeDocumentEditor'
 
@@ -16,27 +17,72 @@ interface AIResumeBuilderProps {
 
 export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const uploadedFileName = useResumeStore((state) => state.uploadedFileName)
+  const resumeText = useResumeStore((state) => state.resumeText)
+  const jobDescription = useResumeStore((state) => state.jobDescription)
   const strengthenMeasurableImpact = useResumeStore((state) => state.includeQuantitativeAchievements)
   const setStrengthenMeasurableImpact = useResumeStore((state) => state.setIncludeQuantitativeAchievements)
   const generatedResumeSfdt = useResumeStore((state) => state.generatedResumeSfdt)
   const setGeneratedResumeSfdt = useResumeStore((state) => state.setGeneratedResumeSfdt)
+  const original = useResumeStore((state) => state.analysisResult)
+  const generatedAnalysis = useResumeStore((state) => state.generatedAnalysisResult)
+  const setGeneratedAnalysis = useResumeStore((state) => state.setGeneratedAnalysisResult)
+  const [isScoring, setIsScoring] = useState(false)
+  const [scoreError, setScoreError] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isDownloading, setIsDownloading] = useState<'pdf' | 'docx' | null>(null)
+  const confirmedMissingSkills = useResumeStore((state) => state.confirmedMissingSkills)
   const [error, setError] = useState('')
 
   const isGenerated = generatedResumeSfdt.length > 0
   const outputName = safeResumeFileName(uploadedFileName)
 
+  const rescore = async (sfdt: string) => {
+    setIsScoring(true)
+    setScoreError(false)
+    setGeneratedAnalysis(undefined)
+    try {
+      const updated = await extractSkills({
+        resume: resumePlainText(sfdt),
+        job_description: jobDescription,
+        scan_mode: 'ai',
+      })
+      const current = useResumeStore.getState()
+      if (current.analysisResult === original && current.generatedResumeSfdt === sfdt) {
+        setGeneratedAnalysis(updated)
+      }
+    } catch {
+      setScoreError(true)
+    } finally {
+      setIsScoring(false)
+    }
+  }
+
+  const saveDocument = (sfdt: string) => {
+    if (resumePlainText(sfdt) !== resumePlainText(generatedResumeSfdt)) {
+      setGeneratedAnalysis(undefined)
+    }
+    setGeneratedResumeSfdt(sfdt)
+  }
+
   const generateResume = async () => {
     setIsGenerating(true)
     setError('')
     try {
-      // Demo-only source. Later, pass the existing LLM response to the same converter.
-      await new Promise((resolve) => window.setTimeout(resolve, 450))
-      setGeneratedResumeSfdt(formattedTextToSfdt(demoResume))
-    } catch {
-      setError('Unable to prepare the demo resume. Please try again.')
+      const generatedResume = await requestGeneratedResume({
+        resume: resumeText,
+        job_description: jobDescription,
+        include_quantitative_achievements: strengthenMeasurableImpact,
+        confirmed_missing_skills: confirmedMissingSkills,
+        scan_keywords: (original ?? result).skills.map(skill => skill.name)
+          .filter(name => name.trim() && name.length <= 100),
+      })
+      if (useResumeStore.getState().analysisResult !== original) return
+      const sfdt = formattedTextToSfdt(generatedResume)
+      setGeneratedResumeSfdt(sfdt)
+      void rescore(sfdt)
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : 'Unable to generate your resume.')
     } finally {
       setIsGenerating(false)
     }
@@ -49,8 +95,9 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
     try {
       if (format === 'pdf') await downloadTextPdfFromSfdt(generatedResumeSfdt, outputName)
       else await downloadDocxFromSfdt(generatedResumeSfdt, outputName)
-    } catch {
-      setError(`Unable to create the ${format.toUpperCase()} file. Please try again.`)
+    } catch (caughtError) {
+      const detail = caughtError instanceof Error ? ` ${caughtError.message}` : ''
+      setError(`Unable to create the ${format.toUpperCase()} file.${detail}`)
     } finally {
       setIsDownloading(null)
     }
@@ -92,30 +139,41 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
           type="button"
           className="ai-builder__generate"
           icon={isGenerating ? <LoaderCircle className="ai-builder__spinner" size={19} /> : isGenerated ? <CheckCircle2 size={19} /> : <Sparkles size={19} />}
-          disabled={isGenerating || isDownloading !== null}
+          disabled={isGenerating || isScoring || isDownloading !== null}
           onClick={() => void generateResume()}
         >
-          {isGenerating ? 'Generating Resume…' : isGenerated ? 'Regenerate Demo Resume' : 'Generate Resume'}
+          {isGenerating ? 'Generating Resume…' : isGenerated ? 'Regenerate Resume' : 'Generate Resume'}
         </Button>
         <span className="ai-builder__divider" aria-hidden="true" />
-        <Button type="button" variant="ghost" icon={<Eye size={19} />} disabled={!isGenerated || isGenerating} onClick={() => setIsEditorOpen(true)}>Preview &amp; Edit Resume</Button>
+        <Button type="button" variant="ghost" icon={<Eye size={19} />} disabled={!isGenerated || isGenerating || isScoring} onClick={() => setIsEditorOpen(true)}>Preview &amp; Edit Resume</Button>
         <Button type="button" variant="ghost" icon={isDownloading === 'pdf' ? <LoaderCircle className="ai-builder__spinner" size={19} /> : <Download size={19} />} disabled={!isGenerated || isGenerating || isDownloading !== null} onClick={() => void downloadResume('pdf')}>Download PDF</Button>
         <Button type="button" variant="ghost" icon={isDownloading === 'docx' ? <LoaderCircle className="ai-builder__spinner" size={19} /> : <FileText size={19} />} disabled={!isGenerated || isGenerating || isDownloading !== null} onClick={() => void downloadResume('docx')}>Download DOCX</Button>
       </div>
 
       <p className="ai-builder__note" aria-live="polite">
-        {isGenerated ? 'Your demo resume is ready. Preview and edit it before downloading.' : 'Generate the demo resume to enable editing and downloads. No LLM request will be made.'}
+        {isScoring ? 'Checking your tailored resume against the job description…'
+          : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
+            : 'Generate your tailored resume to enable editing and downloads.'}
       </p>
+      {isGenerated && !generatedAnalysis && !isScoring && !isGenerating && !isEditorOpen && (
+        <div>
+          {scoreError && <p role="alert">Your resume was saved, but its score could not be updated.</p>}
+          <Button variant="ghost" type="button" onClick={() => void rescore(generatedResumeSfdt)}>
+            Rescan tailored resume
+          </Button>
+        </div>
+      )}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       {isEditorOpen && generatedResumeSfdt ? (
         <ResumeDocumentEditor
           sfdt={generatedResumeSfdt}
           fileName={outputName}
-          onSave={setGeneratedResumeSfdt}
+          onSave={saveDocument}
           onClose={(latestSfdt) => {
-            setGeneratedResumeSfdt(latestSfdt)
+            saveDocument(latestSfdt)
             setIsEditorOpen(false)
+            if (!useResumeStore.getState().generatedAnalysisResult) void rescore(latestSfdt)
           }}
         />
       ) : null}

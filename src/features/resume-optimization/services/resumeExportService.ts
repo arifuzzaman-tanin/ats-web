@@ -24,7 +24,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export async function downloadDocxFromEditor(
@@ -58,66 +58,140 @@ export async function downloadDocxFromSfdt(sfdt: string, fileName: string) {
   }
 }
 
-function paragraphText(paragraph: SfdtParagraph) {
-  return (paragraph.inlines ?? []).map((inline) => inline.text ?? '').join('')
+function finiteNumber(value: unknown, fallback: number) {
+  const parsed = Number.parseFloat(String(value))
+  return Number.isFinite(parsed) ? parsed : fallback
 }
 
-function dominantFormat(paragraph: SfdtParagraph): SfdtCharacterFormat {
-  return paragraph.inlines?.find((inline) => inline.characterFormat)?.characterFormat ?? {}
+function setFont(pdf: jsPDF, format: SfdtCharacterFormat) {
+  const size = Math.min(Math.max(finiteNumber(format.fontSize, 10.5), 8), 36)
+  pdf.setFont('helvetica', format.bold ? (format.italic ? 'bolditalic' : 'bold') : (format.italic ? 'italic' : 'normal'))
+  pdf.setFontSize(size)
+  const color = String(format.fontColor ?? '').replace(/^#/, '').slice(0, 6)
+  pdf.setTextColor(/^[0-9a-f]{6}$/i.test(color) ? '#' + color : '#1F2937')
+  return size
 }
 
-/** Creates a searchable, selectable PDF from the latest serialized editor document. */
-export async function downloadTextPdfFromSfdt(sfdt: string, fileName: string) {
+interface Run {
+  text: string
+  format: SfdtCharacterFormat
+  width: number
+}
+
+function layoutParagraph(pdf: jsPDF, paragraph: SfdtParagraph, contentWidth: number, metrics?: OffscreenCanvasRenderingContext2D | null) {
+  const style = paragraph.paragraphFormat ?? {}
+  const bullet = Boolean(style.listFormat && style.listFormat.listId >= 0)
+  const indent = bullet ? 18 : 0
+  const width = contentWidth - indent
+  const lines: Array<{ runs: Run[]; width: number; size: number }> = []
+  let line = { runs: [] as Run[], width: 0, size: 0 }
+  let space = ''
+  const finish = () => {
+    if (line.runs.length) lines.push(line)
+    line = { runs: [], width: 0, size: 0 }
+  }
+  for (const inline of paragraph.inlines ?? []) {
+    const format = inline.characterFormat ?? {}
+    const size = setFont(pdf, format)
+    // Arial is metrically compatible with Helvetica. jsPDF's rounded widths accumulate
+    // enough error to close up the space before a bold span on a long line.
+    if (metrics) metrics.font = `${format.italic ? 'italic' : 'normal'} ${format.bold ? 'bold' : 'normal'} ${size}px Arial`
+    const measure = (text: string) => metrics?.measureText(text).width ?? pdf.getTextWidth(text)
+    for (const token of (inline.text ?? '').split(/(\s+)/)) {
+      if (!token) continue
+      if (/^\s/.test(token)) {
+        if (token.includes('\n')) finish()
+        space = ' '
+        continue
+      }
+      const pieces: string[] = measure(token) > width ? pdf.splitTextToSize(token, width - 6) : [token]
+      for (const piece of pieces) {
+        if (line.width + measure(space + piece) > width) finish()
+        const text = (line.width ? space : '') + piece
+        const runWidth = measure(text)
+        const previous = line.runs.at(-1)
+        if (previous && previous.format === format) {
+          previous.text += text
+          previous.width += runWidth
+        } else {
+          line.runs.push({ text, format, width: runWidth })
+        }
+        line.width += runWidth
+        line.size = Math.max(line.size, size)
+        space = ''
+      }
+    }
+  }
+  finish()
+  const before = finiteNumber(style.beforeSpacing, 0)
+  const after = lines.length ? finiteNumber(style.afterSpacing, 4) : 5
+  const leading = style.lineSpacingType === 'Multiple' ? Math.min(2, Math.max(1, finiteNumber(style.lineSpacing, 1.1))) * 1.1 : 1.21
+  const height = lines.reduce((sum, item) => sum + item.size * leading, 0)
+  const align = String(style.textAlignment).toLowerCase()
+  return { lines, before, after, height, leading, indent, align, keepNext: style.keepWithNext }
+}
+
+/** Measure runs using their actual font before wrapping and paginating the resume. */
+export function createTextPdfBlobFromSfdt(sfdt: string) {
   const documentModel = parseSfdt(sfdt)
   const pdf = new jsPDF({ unit: 'pt', format: 'letter', compress: true })
   const pageWidth = pdf.internal.pageSize.getWidth()
-  const pageHeight = pdf.internal.pageSize.getHeight()
+  const top = 50
+  const bottom = pdf.internal.pageSize.getHeight() - top
   const margin = 54
-  const contentWidth = pageWidth - margin * 2
-  let y = margin
-
-  const ensureSpace = (height: number) => {
-    if (y + height <= pageHeight - margin) return
+  const width = pageWidth - 2 * margin
+  const metrics = typeof OffscreenCanvas === 'undefined' ? undefined : new OffscreenCanvas(1, 1).getContext('2d')
+  if (metrics) metrics.fontKerning = 'none'
+  let y = top
+  const nextPage = () => {
     pdf.addPage()
-    y = margin
+    y = top
   }
-
   for (const section of documentModel.sections) {
-    for (const paragraph of section.blocks ?? []) {
-      const rawText = paragraphText(paragraph).trim()
-      if (!rawText) {
-        y += 5
-        continue
+    const blocks = section.blocks.map(block => layoutParagraph(pdf, block, width, metrics))
+    // Avoid sending a single closing bullet to the next page on its own.
+    blocks.forEach((block, index) => {
+      if (block.indent && blocks[index + 1]?.indent && !blocks[index + 2]?.indent) {
+        block.keepNext = true
       }
-      const format = dominantFormat(paragraph)
-      const paragraphFormat = paragraph.paragraphFormat ?? {}
-      const fontSize = Math.min(Math.max(format.fontSize ?? 10.5, 8), 24)
-      const lineHeight = fontSize * 1.32
-      const isList = Boolean(paragraphFormat.listFormat)
-      const text = `${isList ? '•  ' : ''}${rawText}`
-      const left = margin + (isList ? 10 : 0)
-      const width = contentWidth - (isList ? 10 : 0)
-      const lines = pdf.splitTextToSize(text, width) as string[]
-      const blockHeight = lines.length * lineHeight + (paragraphFormat.afterSpacing ?? 4)
-      ensureSpace(blockHeight)
-
-      pdf.setFont('helvetica', format.bold ? (format.italic ? 'bolditalic' : 'bold') : (format.italic ? 'italic' : 'normal'))
-      pdf.setFontSize(fontSize)
-      const color = (format.fontColor ?? '#172033').replace('#', '')
-      if (/^[0-9a-f]{6}$/i.test(color)) {
-        pdf.setTextColor(Number.parseInt(color.slice(0, 2), 16), Number.parseInt(color.slice(2, 4), 16), Number.parseInt(color.slice(4, 6), 16))
+    })
+    blocks.forEach((block, index) => {
+      let needed = block.height
+      // Keep consecutive headings, role dates and the first short paragraph together.
+      for (let i = index; blocks[i]?.keepNext && blocks[i + 1]; i++) {
+        const next = blocks[i + 1]
+        needed += blocks[i].after + next.before + (next.height > 100
+          ? next.lines.slice(0, 2).reduce((sum, item) => sum + item.size * next.leading, 0)
+          : next.height)
       }
-      const alignment = paragraphFormat.textAlignment?.toLowerCase()
-      if (alignment === 'center') {
-        lines.forEach((line, lineIndex) => pdf.text(line, pageWidth / 2, y + lineIndex * lineHeight, { align: 'center' }))
-      } else if (alignment === 'right') {
-        lines.forEach((line, lineIndex) => pdf.text(line, pageWidth - margin, y + lineIndex * lineHeight, { align: 'right' }))
-      } else {
-        pdf.text(lines, left, y)
-      }
-      y += blockHeight
-    }
+      if (y > top && needed <= bottom - top && y + block.before + needed > bottom) nextPage()
+      if (y > top) y += block.before
+      block.lines.forEach((line, lineIndex) => {
+        const height = line.size * block.leading
+        if (y + height > bottom) nextPage()
+        const baseline = y + line.size
+        let x = margin + block.indent
+        if (block.align === 'center') x = (pageWidth - line.width) / 2
+        if (block.align === 'right') x = pageWidth - margin - line.width
+        if (block.indent && lineIndex === 0) {
+          setFont(pdf, line.runs[0].format)
+          pdf.text('•', margin + 6, baseline)
+        }
+        for (const run of line.runs) {
+          setFont(pdf, run.format)
+          pdf.text(run.text, x, baseline)
+          x += run.width
+        }
+        y += height
+      })
+      y += block.after
+    })
   }
+  return new Blob([pdf.output('arraybuffer')], { type: 'application/pdf' })
+}
 
-  pdf.save(`${fileName}.pdf`)
+export async function downloadTextPdfFromSfdt(sfdt: string, fileName: string) {
+  const blob = createTextPdfBlobFromSfdt(sfdt)
+  if (!blob.size) throw new Error('The generated PDF is empty.')
+  downloadBlob(blob, `${fileName}.pdf`)
 }
