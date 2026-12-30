@@ -8,6 +8,15 @@ function renderLandingPage() {
 }
 
 describe('LandingPage', () => {
+  it('explains how to access the AI builder and export a resume', () => {
+    renderLandingPage()
+    expect(screen.getByRole('heading', { name: 'AI Resume Builder' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /how does scan with ai differ from quick scan/i }))
+    const answer = screen.getByText(/select generate resume/i)
+    expect(answer).toBeVisible()
+    expect(answer).toHaveTextContent('PDF or DOCX')
+  })
+
   it('links the main conversion actions to the resume scanner', () => {
     renderLandingPage()
     const scannerLinks = screen.getAllByRole('link', { name: /scan my resume/i })
