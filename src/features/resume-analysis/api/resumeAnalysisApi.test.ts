@@ -25,6 +25,25 @@ describe('resumeAnalysisApi transformation', () => {
     expect(summary.foundSkillNames).toEqual(['python'])
   })
 
+  it.each([
+    [20, 'Poor', 'Below Average'],
+    [40, 'Fair', 'Average'],
+    [60, 'Good', 'Good'],
+    [80, 'Very Good', 'Excellent'],
+    [81, 'Excellent', 'Best'],
+  ] as const)('uses the Quick Scan scale for a score of %s', (score, label, expected) => {
+    const response = normalizeExtractSkillsResponse({
+      resume_score_in_percentage: score,
+      resume_status: label,
+      skills: [],
+      total_matching_skills_in_resume: 0,
+      total_missing_skills_in_resume: 0,
+      total_required_skills_in_job_description: 0,
+    })
+
+    expect(response.resume_status).toBe(expected)
+  })
+
   it('sends the selected scan mode in the request body', async () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {

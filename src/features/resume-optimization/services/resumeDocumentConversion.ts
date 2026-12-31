@@ -113,11 +113,18 @@ export function formattedTextToSfdt(formattedText: string): string {
   let inHeader = false
   let skillsSection = false
   let afterEntry = false
+  let summary: string[] | undefined
+
+  function finishSummary() {
+    if (summary?.length) blocks.push(makeParagraph(summary.join(' '), { after: 4 }))
+    summary = undefined
+  }
 
   lines.forEach((sourceLine, index) => {
     const line = sourceLine.trim()
     if (/^#\s+/.test(line) || (index === 0 && /^[\p{L} .’'*-]+$/u.test(line) && line.length < 80 &&
       lines.slice(1, 5).some(next => /@|\d{3}[-. ]\d{4}/.test(next)))) {
+      finishSummary()
       inHeader = true
       blocks.push(makeParagraph(line.replace(/^#\s+/, ''), {
         styleName: 'Title',
@@ -132,6 +139,8 @@ export function formattedTextToSfdt(formattedText: string): string {
     if (/^##\s+/.test(line) || /^(?:(?:professional|career|work|technical|core) )?(summary|experience|skills|education|certifications|projects|competencies)$/i.test(heading)) {
       inHeader = false
       afterEntry = false
+      finishSummary()
+      if (/^(?:(?:professional|career|executive) )?summary$/i.test(heading)) summary = []
       skillsSection = /skills|competencies|technologies|expertise/i.test(heading)
       blocks.push(makeParagraph(heading.toUpperCase(), {
         styleName: 'Heading 1',
@@ -144,6 +153,7 @@ export function formattedTextToSfdt(formattedText: string): string {
     }
     if (/^###\s+/.test(line)) {
       inHeader = false
+      finishSummary()
       afterEntry = true
       blocks.push(makeParagraph(line.replace(/^###\s+/, ''), {
         styleName: 'Heading 2',
@@ -156,6 +166,10 @@ export function formattedTextToSfdt(formattedText: string): string {
     }
     const isBullet = /^[-*•]\s+/.test(line)
     const content = line.replace(/^[-*•]\s+/, '')
+    if (summary) {
+      summary.push(content)
+      return
+    }
     const isDate = afterEntry && !isBullet && /\b(?:19|20)\d{2}\b|\bpresent\b/i.test(line)
     afterEntry = false
     if (isDate) {
@@ -185,6 +199,8 @@ export function formattedTextToSfdt(formattedText: string): string {
     }
     blocks.push(makeParagraph(content, { list: isBullet && !skillsSection, after: 4 }))
   })
+
+  finishSummary()
 
   const document: ResumeSfdt = {
     sections: [{

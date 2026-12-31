@@ -33,6 +33,24 @@ describe('resumeDocumentConversion', () => {
     expect(blocks[4].paragraphFormat?.listFormat?.listId).toBe(0)
   })
 
+  it('joins summary bullets into one paragraph and keeps experience bullets', () => {
+    const sfdt = formattedTextToSfdt([
+      '## Professional Summary', '- Experienced **customer service** representative.',
+      '\u2022 Brings strong communication skills.', '## Professional Experience', '- Assisted clients.',
+    ].join('\n'))
+    const blocks = parseSfdt(sfdt).sections[0].blocks
+    expect(blocks).toHaveLength(4)
+    expect(resumePlainText(sfdt)).toContain('Experienced customer service representative. Brings strong communication skills.')
+    expect(blocks[1].paragraphFormat?.listFormat).toBeUndefined()
+    expect(blocks[1].inlines?.some(run => run.text === 'customer service' && run.characterFormat?.bold)).toBe(true)
+    expect(blocks[3].paragraphFormat?.listFormat?.listId).toBe(0)
+  })
+
+  it('keeps a trailing summary with a plain heading', () => {
+    const sfdt = formattedTextToSfdt('PROFESSIONAL SUMMARY\n* First sentence.\nSecond sentence.')
+    expect(resumePlainText(sfdt)).toBe('PROFESSIONAL SUMMARY\nFirst sentence. Second sentence.')
+  })
+
   it('preserves phone, address and email underscores in the generated document', () => {
     const contact = '+1 (416) 555-0100 | alex_test_dev+jobs@example.org\n25 King St, Toronto, ON'
     expect(resumePlainText(formattedTextToSfdt('# Alex\n' + contact))).toBe('Alex\n' + contact)

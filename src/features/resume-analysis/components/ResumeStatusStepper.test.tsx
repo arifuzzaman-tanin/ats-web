@@ -3,32 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { ResumeStatusStepper } from './ResumeStatusStepper'
 
 describe('ResumeStatusStepper', () => {
-  it('activates statuses through Excellent and leaves Best inactive', () => {
-    render(<ResumeStatusStepper status="Excellent" />)
+  it.each([
+    ['Below Average', 1, '#ef4444'],
+    ['Average', 2, '#f59e0b'],
+    ['Good', 3, '#10b981'],
+    ['Excellent', 4, '#2563eb'],
+    ['Best', 5, '#7c3aed'],
+  ] as const)('shows the correct progress for %s', (status, count, color) => {
+    render(<ResumeStatusStepper status={status} />)
 
-    expect(screen.getByText('Below Average').closest('.status-stepper__step')).toHaveClass(
-      'is-active',
-    )
-    expect(screen.getByText('Average').closest('.status-stepper__step')).toHaveClass('is-active')
-    expect(screen.getByText('Good').closest('.status-stepper__step')).toHaveClass('is-active')
-    expect(screen.getByText('Excellent').closest('.status-stepper__step')).toHaveClass(
-      'is-active',
-      'is-current',
-    )
-    expect(screen.getByText('Best').closest('.status-stepper__step')).not.toHaveClass('is-active')
-  })
-
-  it('uses AI status bands for an AI scan', () => {
-    render(<ResumeStatusStepper status="Very Good" isAi />)
-
-    expect(screen.getByText('Poor').closest('.status-stepper__step')).toHaveClass('is-active')
-    expect(screen.getByText('Very Good').closest('.status-stepper__step')).toHaveClass(
-      'is-active',
-      'is-current',
-    )
-    expect(screen.getByText('Excellent').closest('.status-stepper__step')).not.toHaveClass(
-      'is-active',
-    )
-    expect(screen.queryByText('Best')).not.toBeInTheDocument()
+    const stepper = screen.getByLabelText('Resume status: ' + status)
+    expect(stepper.style.getPropertyValue('--status-color')).toBe(color)
+    expect(stepper.querySelectorAll('.status-stepper__bar')).toHaveLength(5)
+    expect(stepper.querySelectorAll('.is-active .status-stepper__bar')).toHaveLength(count)
+    expect(screen.getByText(status).closest('.status-stepper__step')).toHaveClass('is-current')
   })
 })
