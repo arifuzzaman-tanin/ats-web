@@ -21,6 +21,18 @@ describe('resumeDocumentConversion', () => {
     expect(blocks[9].paragraphFormat?.listFormat?.listId).toBe(0)
   })
 
+  it.each(['-', '*', '\u2022'])('formats recovered skills marked with %s without a bullet', marker => {
+    const sfdt = formattedTextToSfdt([
+      '## Technical Skills', marker + ' cloud development, coaching, code quality',
+      '**Backend:** C#, .NET', '## Professional Experience', '- Built APIs.',
+    ].join('\n'))
+    const blocks = parseSfdt(sfdt).sections[0].blocks
+    expect(resumePlainText(sfdt)).toContain('Additional Skills: cloud development, coaching, code quality')
+    expect(blocks[1].inlines?.[0].characterFormat?.bold).toBe(true)
+    for (const block of blocks.slice(1, 3)) expect(block.paragraphFormat?.listFormat).toBeUndefined()
+    expect(blocks[4].paragraphFormat?.listFormat?.listId).toBe(0)
+  })
+
   it('preserves phone, address and email underscores in the generated document', () => {
     const contact = '+1 (416) 555-0100 | alex_test_dev+jobs@example.org\n25 King St, Toronto, ON'
     expect(resumePlainText(formattedTextToSfdt('# Alex\n' + contact))).toBe('Alex\n' + contact)
