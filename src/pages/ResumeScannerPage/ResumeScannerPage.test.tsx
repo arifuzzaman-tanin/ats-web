@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../services/apiClient'
@@ -26,6 +26,30 @@ describe('resume scanner flow', () => {
     useResumeStore.getState().resetAll()
     useResumeStore.getState().setResumeText('Experienced software developer')
     useResumeStore.getState().setJobDescription('Looking for a software developer')
+  })
+
+  it('counts down for AI only and recovers without resubmitting', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 429, headers: { 'retry-after': '30' } },
+    })
+    renderScanner()
+    const ai = screen.getByRole('button', { name: /Scan with AI/ })
+    fireEvent.click(ai)
+    expect(await screen.findByText(/use Quick Scan now/)).toBeInTheDocument()
+    expect(ai).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled()
+    expect(useResumeStore.getState().resumeText).toBe('Experienced software developer')
+    const until = JSON.parse(sessionStorage.getItem('ats.cooldowns')!).ai_scan
+    const time = vi.spyOn(Date, 'now').mockReturnValue(until - 1000)
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(screen.getByRole('timer')).toHaveTextContent('1 second')
+    time.mockReturnValue(until)
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect(ai).toBeEnabled()
+    expect(screen.queryByRole('timer')).toBeNull()
+    expect(post).toHaveBeenCalledTimes(1)
+    time.mockRestore()
   })
 
   it('offers a link back to the home page', () => {

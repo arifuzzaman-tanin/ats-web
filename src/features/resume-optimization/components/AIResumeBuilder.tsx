@@ -1,5 +1,7 @@
 import { CheckCircle2, CircleHelp, Download, Eye, FilePlus2, FileText, LoaderCircle, Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import { CooldownNotice } from '../../../components/CooldownNotice'
+import { CooldownError, LimitMessageError, isCoolingDown, useCooldowns } from '../../../services/rateLimits'
 import { Button } from '../../../components/ui/Button/Button'
 import { Checkbox } from '../../../components/ui/Checkbox/Checkbox'
 import { Tooltip } from '../../../components/ui/Tooltip/Tooltip'
@@ -27,7 +29,8 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const generatedAnalysis = useResumeStore((state) => state.generatedAnalysisResult)
   const setGeneratedAnalysis = useResumeStore((state) => state.setGeneratedAnalysisResult)
   const [isScoring, setIsScoring] = useState(false)
-  const [scoreError, setScoreError] = useState(false)
+  const cooldown = useCooldowns()
+  const [scoreError, setScoreError] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isDownloading, setIsDownloading] = useState<'pdf' | 'docx' | null>(null)
@@ -38,9 +41,10 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const outputName = safeResumeFileName(uploadedFileName)
 
   const rescore = async (sfdt: string) => {
-    setIsScoring(true)
-    setScoreError(false)
+    setScoreError('')
     setGeneratedAnalysis(undefined)
+    if (isCoolingDown('ai_scan')) return
+    setIsScoring(true)
     try {
       const updated = await extractSkills({
         resume: resumePlainText(sfdt),
@@ -51,8 +55,11 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
       if (current.analysisResult === original && current.generatedResumeSfdt === sfdt) {
         setGeneratedAnalysis(updated)
       }
-    } catch {
-      setScoreError(true)
+    } catch (caughtError) {
+      if (!(caughtError instanceof CooldownError)) {
+        const detail = caughtError instanceof LimitMessageError ? caughtError.message : ''
+        setScoreError('Your resume was saved, but its score could not be updated. ' + detail)
+      }
     } finally {
       setIsScoring(false)
     }
@@ -82,7 +89,9 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
       setGeneratedResumeSfdt(sfdt)
       void rescore(sfdt)
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : 'Unable to generate your resume.')
+      if (!(caughtError instanceof CooldownError)) {
+        setError(caughtError instanceof Error ? caughtError.message : 'Unable to generate your resume.')
+      }
     } finally {
       setIsGenerating(false)
     }
@@ -139,7 +148,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
           type="button"
           className="ai-builder__generate"
           icon={isGenerating ? <LoaderCircle className="ai-builder__spinner" size={19} /> : isGenerated ? <CheckCircle2 size={19} /> : <Sparkles size={19} />}
-          disabled={isGenerating || isScoring || isDownloading !== null}
+          disabled={cooldown.generate > 0 || isGenerating || isScoring || isDownloading !== null}
           onClick={() => void generateResume()}
         >
           {isGenerating ? 'Generating Resume…' : isGenerated ? 'Regenerate Resume' : 'Generate Resume'}
@@ -150,6 +159,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         <Button type="button" variant="ghost" icon={isDownloading === 'docx' ? <LoaderCircle className="ai-builder__spinner" size={19} /> : <FileText size={19} />} disabled={!isGenerated || isGenerating || isDownloading !== null} onClick={() => void downloadResume('docx')}>Download DOCX</Button>
       </div>
 
+      <CooldownNotice seconds={cooldown.generate} action="resume generation" />
       <p className="ai-builder__note" aria-live="polite">
         {isScoring ? 'Checking your tailored resume against the job description…'
           : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
@@ -157,8 +167,9 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
       </p>
       {isGenerated && !generatedAnalysis && !isScoring && !isGenerating && !isEditorOpen && (
         <div>
-          {scoreError && <p role="alert">Your resume was saved, but its score could not be updated.</p>}
-          <Button variant="ghost" type="button" onClick={() => void rescore(generatedResumeSfdt)}>
+          <CooldownNotice seconds={cooldown.ai} action="rescore" />
+          {scoreError && <p role="alert">{scoreError}</p>}
+          <Button variant="ghost" type="button" disabled={cooldown.ai > 0} onClick={() => void rescore(generatedResumeSfdt)}>
             Rescan tailored resume
           </Button>
         </div>
