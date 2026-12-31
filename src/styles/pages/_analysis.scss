@@ -828,6 +828,34 @@
 
 .ai-builder__generate {
   flex: 1 1 235px;
+  box-shadow: none;
+
+  &:enabled {
+    background: linear-gradient(110deg, #153875, #5032a2);
+    box-shadow: inset 0 1px 0 rgba(white, 0.16), 0 4px 10px rgba(#39287e, 0.2);
+
+    > svg {
+      color: #ffda55;
+    }
+
+    .lucide-sparkles {
+      fill: currentColor;
+    }
+
+    &:hover {
+      background: linear-gradient(110deg, #194996, #6240be);
+      box-shadow: 0 5px 14px rgba(#39287e, 0.28);
+    }
+
+    &:focus-visible {
+      outline: 3px solid #5032a2;
+      outline-offset: 3px;
+    }
+
+    &:active {
+      box-shadow: inset 0 2px 4px rgba(#102455, 0.3);
+    }
+  }
 
   &[aria-busy='true']:disabled {
     padding-block: 6px;

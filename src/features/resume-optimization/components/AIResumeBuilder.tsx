@@ -1,5 +1,5 @@
 import { newActivity } from '../../../store/aiUsageStore'
-import { CheckCircle2, CircleHelp, Eye, FilePlus2, Sparkles } from 'lucide-react'
+import { CircleHelp, Eye, FilePlus2, RefreshCw, Sparkles } from 'lucide-react'
 import { ResumeDownloadButtons } from './ResumeDownloadButtons'
 import { useState } from 'react'
 import { CooldownNotice } from '../../../components/CooldownNotice'
@@ -170,7 +170,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
           type="button"
           className="ai-builder__generate"
           aria-busy={isBusy}
-          icon={isBusy ? <ResumeActivityIcon scanning={isScoring} /> : isGenerated ? <CheckCircle2 size={19} /> : <Sparkles size={19} />}
+          icon={isBusy ? <ResumeActivityIcon scanning={isScoring} /> : isGenerated ? <RefreshCw size={19} /> : <Sparkles size={19} />}
           disabled={cooldown.generate > 0 || isBusy || isDownloading !== null}
           onClick={() => void generateResume()}
         >
