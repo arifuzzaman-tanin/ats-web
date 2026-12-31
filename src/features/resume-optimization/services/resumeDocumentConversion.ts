@@ -178,7 +178,12 @@ export function formattedTextToSfdt(formattedText: string): string {
       blocks.push(makeParagraph(grouped, { after: 4 }))
       return
     }
-    blocks.push(makeParagraph(content, { list: isBullet, after: 4 }))
+    // Older generators prepend a list of recovered skills before the named groups.
+    if (skillsSection && isBullet && blocks.at(-1)?.paragraphFormat?.styleName === 'Heading 1') {
+      blocks.push(makeParagraph('**Additional Skills:** ' + content, { after: 4 }))
+      return
+    }
+    blocks.push(makeParagraph(content, { list: isBullet && !skillsSection, after: 4 }))
   })
 
   const document: ResumeSfdt = {
