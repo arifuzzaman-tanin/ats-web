@@ -49,6 +49,19 @@ describe('SkillsComparison', () => {
     expect(screen.queryByText('Resume: React applications')).not.toBeInTheDocument()
   })
 
+  it('copies the searchable AI keyword separately from the job proficiency requirement', async () => {
+    useResumeStore.getState().setSelectedScanMode('ai')
+    const skills = [{ name: 'C#', display_phrase: 'Expert in C#', is_available_in_resume: true }]
+    render(<SkillsComparison result={{ ...result, skills }} />)
+    expect(screen.getByText('C#')).toBeInTheDocument()
+    expect(screen.getByText(/Job wording .*Expert in C#/)).toBeInTheDocument()
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Copy C#'))
+      fireEvent.click(screen.getByLabelText('Copy skills found in your resume'))
+    })
+    expect(writeTextMock.mock.calls).toEqual([['C#'], ['C#']])
+  })
+
   it('shows and copies the requirement but confirms only its subject', async () => {
     const skills = [{ name: 'C#', display_phrase: 'Expert in C#', is_available_in_resume: false }]
     render(<SkillsComparison result={{ ...result, skills }} />)

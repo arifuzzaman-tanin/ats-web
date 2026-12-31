@@ -258,3 +258,14 @@ export function resumePlainText(sfdt: string): string {
     .filter(Boolean)
     .join('\n')
 }
+
+/** Check visible editor text, including punctuation in names like C# and C++. */
+export function missingResumeKeywords(sfdt: string, keywords: string[]): string[] {
+  const text = resumePlainText(sfdt).replace(/\s+/g, ' ')
+  return keywords.filter(keyword => {
+    const name = keyword.trim().replace(/\s+/g, ' ')
+    const literal = name.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&')
+    const suffix = /^c$/i.test(name) ? '(?![ -]+sharp\\b)' : ''
+    return !new RegExp('(?<![\\p{L}\\p{N}_+#])' + literal + '(?![\\p{L}\\p{N}_+#])' + suffix, 'iu').test(text)
+  })
+}

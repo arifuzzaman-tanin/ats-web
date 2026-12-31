@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { demoResume } from '../mocks/demoResume'
-import { formattedTextToSfdt, parseSfdt, resumePlainText } from './resumeDocumentConversion'
+import { formattedTextToSfdt, missingResumeKeywords, parseSfdt, resumePlainText } from './resumeDocumentConversion'
 
 describe('resumeDocumentConversion', () => {
+  it('checks searchable words and punctuation after formatting', () => {
+    const sfdt = formattedTextToSfdt('# Test\n## Skills\n**Tools:** C#, C++, JavaScript, Amazon Web Services, Problem solving, Payroll reconciliation')
+    expect(missingResumeKeywords(sfdt, [
+      'Java', 'C', 'C#', 'C++', 'JavaScript', 'AWS', 'problem-solving', 'Payroll reconciliation',
+    ])).toEqual(['Java', 'C', 'AWS', 'problem-solving'])
+  })
+
   it('groups multiline contacts, skill labels, role headings and dates for export', () => {
     const sfdt = formattedTextToSfdt([
       '# Alex Example', '416-555-0100 | alex@example.org', '25 King Street', 'Toronto, ON',

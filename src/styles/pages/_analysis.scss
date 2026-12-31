@@ -503,6 +503,13 @@
   overflow-wrap: anywhere;
 }
 
+.skill-list__requirement {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
 .skill-list__actions {
   grid-column: 3;
   grid-row: 1;

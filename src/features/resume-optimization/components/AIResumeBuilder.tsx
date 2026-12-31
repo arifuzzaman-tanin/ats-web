@@ -1,7 +1,7 @@
 import { newActivity } from '../../../store/aiUsageStore'
 import { CircleHelp, Eye, FilePlus2, RefreshCw, Sparkles } from 'lucide-react'
 import { ResumeDownloadButtons } from './ResumeDownloadButtons'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CooldownNotice } from '../../../components/CooldownNotice'
 import { CooldownError, LimitMessageError, isCoolingDown, useCooldowns } from '../../../services/rateLimits'
 import { Button } from '../../../components/ui/Button/Button'
@@ -11,7 +11,7 @@ import { useResumeStore } from '../../../store/resumeStore'
 import { extractSkills } from '../../resume-analysis/api/resumeAnalysisApi'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { generateResume as requestGeneratedResume } from '../api/resumeOptimizationApi'
-import { formattedTextToSfdt, resumePlainText } from '../services/resumeDocumentConversion'
+import { formattedTextToSfdt, missingResumeKeywords, resumePlainText } from '../services/resumeDocumentConversion'
 import { downloadDocxFromSfdt, downloadTextPdfFromSfdt, safeResumeFileName } from '../services/resumeExportService'
 import { ResumeDocumentEditor } from './ResumeDocumentEditor'
 
@@ -57,7 +57,14 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const confirmedMissingSkills = useResumeStore((state) => state.confirmedMissingSkills)
   const [error, setError] = useState('')
 
+  const inventory = (original ?? result).skills
+  const scanKeywords = inventory.map(skill => skill.name)
   const isGenerated = generatedResumeSfdt.length > 0
+  const requiredKeywords = useMemo(() => inventory
+    .filter(skill => skill.is_available_in_resume || confirmedMissingSkills.includes(skill.name))
+    .map(skill => skill.name), [inventory, confirmedMissingSkills])
+  const missingKeywords = useMemo(() => generatedResumeSfdt
+    ? missingResumeKeywords(generatedResumeSfdt, requiredKeywords) : [], [generatedResumeSfdt, requiredKeywords])
   const isBusy = isGenerating || isScoring
   const outputName = safeResumeFileName(uploadedFileName)
 
@@ -71,6 +78,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         resume: resumePlainText(sfdt),
         job_description: jobDescription,
         scan_mode: 'ai',
+        scan_keywords: scanKeywords,
       }, activity)
       const current = useResumeStore.getState()
       if (current.analysisResult === original && current.generatedResumeSfdt === sfdt) {
@@ -103,11 +111,17 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         job_description: jobDescription,
         include_quantitative_achievements: strengthenMeasurableImpact,
         confirmed_missing_skills: confirmedMissingSkills,
-        scan_keywords: (original ?? result).skills.map(skill => skill.name)
-          .filter(name => name.trim() && name.length <= 100),
+        scan_keywords: scanKeywords,
+        scan_evidence: Object.fromEntries(inventory
+          .filter(skill => skill.is_available_in_resume)
+          .map(skill => [skill.name, skill.resume_evidence ?? []])),
       }, activity)
       if (useResumeStore.getState().analysisResult !== original) return
       const sfdt = formattedTextToSfdt(generatedResume)
+      const missing = missingResumeKeywords(sfdt, requiredKeywords)
+      if (missing.length) {
+        throw new Error('The generated document is missing these keywords. Please regenerate. ' + missing.join(', '))
+      }
       setGeneratedResumeSfdt(sfdt)
       void rescore(sfdt, activity)
     } catch (caughtError) {
@@ -188,6 +202,12 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
           : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
             : 'Generate your tailored resume to enable editing and downloads.'}
       </p>
+      {isGenerated && !isGenerating && requiredKeywords.length > 0 && (
+        <p className="ai-builder__note" role="status">
+          {requiredKeywords.length - missingKeywords.length} of {requiredKeywords.length} matched and selected keywords found in the document.
+          {missingKeywords.length > 0 && <> Missing keywords include {missingKeywords.join(', ')}.</>}
+        </p>
+      )}
       {isGenerated && !generatedAnalysis && !isScoring && !isGenerating && !isEditorOpen && (
         <div>
           <CooldownNotice seconds={cooldown.ai} action="rescore" />
