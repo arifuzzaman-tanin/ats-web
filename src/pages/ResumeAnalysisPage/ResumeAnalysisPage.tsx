@@ -1,3 +1,4 @@
+import { AiUsageSummary } from '../../components/AiUsageSummary'
 import { ArrowLeft, CircleCheck } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -53,6 +54,7 @@ export function ResumeAnalysisPage() {
             <MatchScore score={result.resume_score_in_percentage} status={result.resume_status} />
             <ResumeStatusSummary status={result.resume_status} />
           </Card>
+          <AiUsageSummary />
           <ResumeImprovementTabs key={selectedScanMode ?? 'quick'} result={result} />
         </div>
         <Card className="analysis-layout__right">

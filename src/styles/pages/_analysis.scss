@@ -49,6 +49,7 @@
 @media (min-width: ($tablet + 1px)) {
   .analysis-page {
     height: 100dvh;
+    min-height: 48rem;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -80,7 +81,7 @@
 
   &__left {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: clamp(0.8rem, 1.2vw, 1rem);
     min-width: 0;
     min-height: 0;
@@ -618,7 +619,7 @@
   padding: clamp(1.1rem, 1.8vw, 1.55rem);
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .improvement-card > .prompt-tab {
@@ -985,6 +986,12 @@ body.has-resume-editor {
 }
 
 @media (max-width: 1180px) {
+  .analysis-page {
+    height: auto;
+    grid-template-rows: auto auto;
+    overflow: visible;
+  }
+
   .analysis-layout {
     grid-template-columns: 1fr;
   }
@@ -994,7 +1001,7 @@ body.has-resume-editor {
   }
 }
 
-@media (max-width: $tablet) {
+@media (max-width: 1180px) {
   .skills-board {
     grid-template-rows: auto auto;
     overflow: visible;

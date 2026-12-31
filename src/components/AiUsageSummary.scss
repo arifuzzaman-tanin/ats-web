@@ -1,0 +1,61 @@
+﻿@use '../styles/abstracts/variables' as *;
+
+.ai-usage {
+  background: #f4f8ff;
+  border: 1px solid $color-border;
+  border-radius: 14px;
+  color: $color-navy;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+
+  h2, button {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.94rem;
+  }
+
+  svg { color: $color-primary-dark; }
+
+  button {
+    background: transparent;
+    padding: 0.15rem;
+    border: 0;
+    cursor: help;
+  }
+
+  strong { font-size: 1rem; }
+
+  small {
+    display: block;
+    font-size: 0.76rem;
+    color: #526487;
+  }
+
+  &__last { font-weight: 600; }
+  &__last small { font-weight: 400; }
+}
+
+.scanner-card > .ai-usage {
+  flex: none;
+  margin-top: 0.75rem;
+  justify-content: space-evenly;
+}
+
+@media (max-width: 680px) {
+  .ai-usage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow-wrap: anywhere;
+
+    > :first-child, &__last { grid-column: 1 / -1; }
+    &__last { border-top: 1px solid $color-border; padding-top: 0.5rem; }
+  }
+}

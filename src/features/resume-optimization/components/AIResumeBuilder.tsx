@@ -1,3 +1,4 @@
+import { newActivity } from '../../../store/aiUsageStore'
 import { CheckCircle2, CircleHelp, Download, Eye, FilePlus2, FileText, LoaderCircle, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { CooldownNotice } from '../../../components/CooldownNotice'
@@ -40,7 +41,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const isGenerated = generatedResumeSfdt.length > 0
   const outputName = safeResumeFileName(uploadedFileName)
 
-  const rescore = async (sfdt: string) => {
+  const rescore = async (sfdt: string, activity = newActivity('AI scan')) => {
     setScoreError('')
     setGeneratedAnalysis(undefined)
     if (isCoolingDown('ai_scan')) return
@@ -50,7 +51,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         resume: resumePlainText(sfdt),
         job_description: jobDescription,
         scan_mode: 'ai',
-      })
+      }, activity)
       const current = useResumeStore.getState()
       if (current.analysisResult === original && current.generatedResumeSfdt === sfdt) {
         setGeneratedAnalysis(updated)
@@ -76,6 +77,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
     setIsGenerating(true)
     setError('')
     try {
+      const activity = newActivity('Resume generation')
       const generatedResume = await requestGeneratedResume({
         resume: resumeText,
         job_description: jobDescription,
@@ -83,11 +85,11 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         confirmed_missing_skills: confirmedMissingSkills,
         scan_keywords: (original ?? result).skills.map(skill => skill.name)
           .filter(name => name.trim() && name.length <= 100),
-      })
+      }, activity)
       if (useResumeStore.getState().analysisResult !== original) return
       const sfdt = formattedTextToSfdt(generatedResume)
       setGeneratedResumeSfdt(sfdt)
-      void rescore(sfdt)
+      void rescore(sfdt, activity)
     } catch (caughtError) {
       if (!(caughtError instanceof CooldownError)) {
         setError(caughtError instanceof Error ? caughtError.message : 'Unable to generate your resume.')

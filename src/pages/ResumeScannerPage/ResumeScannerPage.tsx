@@ -1,3 +1,4 @@
+import { AiUsageSummary } from '../../components/AiUsageSummary'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -97,6 +98,7 @@ export function ResumeScannerPage() {
               onScan={runScan}
             />
           </div>
+          <AiUsageSummary />
         </Card>
 
         <CooldownNotice seconds={cooldown.ai} action="AI scan" suggestQuick={!cooldown.quick} />
