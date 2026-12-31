@@ -1,23 +1,13 @@
 import type { CSSProperties } from 'react'
 import type { ResumeStatus } from '../../../types/resume'
-import {
-  AI_RESUME_STATUSES,
-  RESUME_STATUSES,
-  RESUME_STATUS_COLORS,
-} from '../utils/getResumeStatus'
+import { RESUME_STATUSES, RESUME_STATUS_COLORS } from '../utils/getResumeStatus'
 
 interface ResumeStatusStepperProps {
   status: ResumeStatus
-  isAi?: boolean
 }
 
-export function ResumeStatusStepper({ status, isAi = false }: ResumeStatusStepperProps) {
-  const statuses = isAi ? AI_RESUME_STATUSES : RESUME_STATUSES
-  const currentIndex = statuses.indexOf(status)
-
-  if (status === 'Not Applicable') {
-    return <div className="status-stepper" aria-label="Resume status: Not Applicable" />
-  }
+export function ResumeStatusStepper({ status }: ResumeStatusStepperProps) {
+  const currentIndex = RESUME_STATUSES.indexOf(status)
 
   return (
     <div
@@ -25,7 +15,7 @@ export function ResumeStatusStepper({ status, isAi = false }: ResumeStatusSteppe
       style={{ '--status-color': RESUME_STATUS_COLORS[status] } as CSSProperties}
       aria-label={`Resume status: ${status}`}
     >
-      {statuses.map((item, index) => {
+      {RESUME_STATUSES.map((item, index) => {
         const isActive = index <= currentIndex
         const isCurrent = index === currentIndex
 

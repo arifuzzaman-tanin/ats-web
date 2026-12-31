@@ -4,10 +4,6 @@ export type ResumeStatus =
   | 'Good'
   | 'Excellent'
   | 'Best'
-  | 'Poor'
-  | 'Fair'
-  | 'Very Good'
-  | 'Not Applicable'
 
 export type ResumeInputMode = 'upload' | 'paste'
 

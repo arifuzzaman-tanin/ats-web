@@ -4,7 +4,7 @@ import { checkRateLimit } from '../../../services/rateLimits'
 import { apiClient } from '../../../services/apiClient'
 import { API_ENDPOINTS } from '../../../services/endpoints'
 import type { ExtractSkillsRequest, ExtractSkillsResponse } from '../../../types/resume'
-import { getResumeStatus, isResumeStatus } from '../utils/getResumeStatus'
+import { getResumeStatus } from '../utils/getResumeStatus'
 
 const resumeSkillSchema = z.object({
   name: z.string(),
@@ -17,7 +17,6 @@ const resumeSkillSchema = z.object({
 const extractSkillsResponseSchema = z.object({
   comma_separated_missing_skills: z.string().default(''),
   resume_score_in_percentage: z.number(),
-  resume_status: z.string(),
   skills: z.array(resumeSkillSchema),
   total_matching_skills_in_resume: z.number(),
   total_missing_skills_in_resume: z.number(),
@@ -34,9 +33,7 @@ export function normalizeExtractSkillsResponse(data: unknown): ExtractSkillsResp
   return {
     ...parsed,
     resume_score_in_percentage: score,
-    resume_status: isResumeStatus(parsed.resume_status)
-      ? parsed.resume_status
-      : getResumeStatus(score),
+    resume_status: getResumeStatus(score),
   }
 }
 
