@@ -47,6 +47,7 @@ export function ResumeAnalysisPage() {
           </p>
         </div>
       </header>
+      <AiUsageSummary />
 
       <div className="analysis-layout">
         <div className="analysis-layout__left">
@@ -54,7 +55,6 @@ export function ResumeAnalysisPage() {
             <MatchScore score={result.resume_score_in_percentage} status={result.resume_status} />
             <ResumeStatusSummary status={result.resume_status} />
           </Card>
-          <AiUsageSummary />
           <ResumeImprovementTabs key={selectedScanMode ?? 'quick'} result={result} />
         </div>
         <Card className="analysis-layout__right">
