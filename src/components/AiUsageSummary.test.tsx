@@ -15,7 +15,18 @@ it('shows the summary only while tracked usage exists', () => {
   expect(summary()).toBeNull()
 
   act(() => useAiUsage.setState({ totalTokens: 622, totalCostUsd: 0.0008136 }))
-  expect(summary()).toHaveTextContent('622 AI tokens')
+  expect(screen.getByText('Total AI usage').closest('p')).toHaveTextContent(/622 tokens\s*≈\$0.0008/)
+  expect(screen.getByText('Last scan').closest('p')).toHaveTextContent('Usage unavailable')
+
+  act(() => useAiUsage.setState({
+    lastActivity: { ...newActivity('AI scan'), tokens: 1, costUsd: 0.000001 },
+  }))
+  expect(screen.getByText('Last scan').closest('p')).toHaveTextContent(/1 token\s*<\$0.0001/)
+
+  act(() => useAiUsage.setState({
+    lastActivity: { ...newActivity('Resume generation'), tokens: 450, costUsd: 0.0006 },
+  }))
+  expect(screen.getByText('Last resume').closest('p')).toHaveTextContent(/450 tokens\s*≈\$0.0006/)
 
   act(() => useAiUsage.setState(useAiUsage.getInitialState()))
   expect(summary()).toBeNull()

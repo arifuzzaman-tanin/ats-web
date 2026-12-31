@@ -1,5 +1,6 @@
 import { newActivity } from '../../../store/aiUsageStore'
-import { CheckCircle2, CircleHelp, Download, Eye, FilePlus2, FileText, LoaderCircle, Sparkles } from 'lucide-react'
+import { CheckCircle2, CircleHelp, Eye, FilePlus2, Sparkles } from 'lucide-react'
+import { ResumeDownloadButtons } from './ResumeDownloadButtons'
 import { useState } from 'react'
 import { CooldownNotice } from '../../../components/CooldownNotice'
 import { CooldownError, LimitMessageError, isCoolingDown, useCooldowns } from '../../../services/rateLimits'
@@ -16,6 +17,24 @@ import { ResumeDocumentEditor } from './ResumeDocumentEditor'
 
 interface AIResumeBuilderProps {
   result: ExtractSkillsResponse
+}
+
+function ResumeActivityIcon({ scanning }: { scanning: boolean }) {
+  return (
+    <svg className="resume-activity" aria-hidden="true" width="32" height="32" viewBox="0 0 32 32">
+      <rect x="4" y="3" width="21" height="26" rx="3" fill="white" />
+      <circle cx="10" cy="9" r="2.5" fill="#b45309" />
+      <path d="M15 9h5" stroke="#192750" strokeWidth="2" strokeLinecap="round" />
+      <g className={scanning ? undefined : 'resume-activity__lines'} stroke="#263962" strokeWidth="2" strokeLinecap="round">
+        <path d="M8 15h13" />
+        <path d="M8 19h13" />
+        <path d="M8 23h8" />
+      </g>
+      {scanning
+        ? <rect className="resume-activity__scan" x="1" y="4.5" width="28" height="3" rx="1.5" fill="#ffda55" stroke="#923809" />
+        : <path className="resume-activity__star" d="M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0" fill="#ffda55" stroke="#923809" />}
+    </svg>
+  )
 }
 
 export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
@@ -39,6 +58,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const [error, setError] = useState('')
 
   const isGenerated = generatedResumeSfdt.length > 0
+  const isBusy = isGenerating || isScoring
   const outputName = safeResumeFileName(uploadedFileName)
 
   const rescore = async (sfdt: string, activity = newActivity('AI scan')) => {
@@ -149,21 +169,22 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
         <Button
           type="button"
           className="ai-builder__generate"
-          icon={isGenerating ? <LoaderCircle className="ai-builder__spinner" size={19} /> : isGenerated ? <CheckCircle2 size={19} /> : <Sparkles size={19} />}
-          disabled={cooldown.generate > 0 || isGenerating || isScoring || isDownloading !== null}
+          aria-busy={isBusy}
+          icon={isBusy ? <ResumeActivityIcon scanning={isScoring} /> : isGenerated ? <CheckCircle2 size={19} /> : <Sparkles size={19} />}
+          disabled={cooldown.generate > 0 || isBusy || isDownloading !== null}
           onClick={() => void generateResume()}
         >
-          {isGenerating ? 'Generating Resume…' : isGenerated ? 'Regenerate Resume' : 'Generate Resume'}
+          {isGenerating ? 'Generating Resume…' : isScoring ? 'Checking Match…' : isGenerated ? 'Regenerate Resume' : 'Generate Resume'}
         </Button>
         <span className="ai-builder__divider" aria-hidden="true" />
-        <Button type="button" variant="ghost" icon={<Eye size={19} />} disabled={!isGenerated || isGenerating || isScoring} onClick={() => setIsEditorOpen(true)}>Preview &amp; Edit Resume</Button>
-        <Button type="button" variant="ghost" icon={isDownloading === 'pdf' ? <LoaderCircle className="ai-builder__spinner" size={19} /> : <Download size={19} />} disabled={!isGenerated || isGenerating || isDownloading !== null} onClick={() => void downloadResume('pdf')}>Download PDF</Button>
-        <Button type="button" variant="ghost" icon={isDownloading === 'docx' ? <LoaderCircle className="ai-builder__spinner" size={19} /> : <FileText size={19} />} disabled={!isGenerated || isGenerating || isDownloading !== null} onClick={() => void downloadResume('docx')}>Download DOCX</Button>
+        <Button type="button" variant="ghost" className="ai-builder__preview" icon={<Eye size={19} />} disabled={!isGenerated || isGenerating || isScoring} onClick={() => setIsEditorOpen(true)}>Preview &amp; Edit Resume</Button>
+        <ResumeDownloadButtons disabled={!isGenerated || isGenerating} downloading={isDownloading} onDownload={downloadResume} />
       </div>
 
       <CooldownNotice seconds={cooldown.generate} action="resume generation" />
       <p className="ai-builder__note" aria-live="polite">
-        {isScoring ? 'Checking your tailored resume against the job description…'
+        {isGenerating ? 'Tailoring your experience and skills to the job description…'
+          : isScoring ? 'Checking your tailored resume against the job description…'
           : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
             : 'Generate your tailored resume to enable editing and downloads.'}
       </p>

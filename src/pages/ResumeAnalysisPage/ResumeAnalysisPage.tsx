@@ -1,5 +1,5 @@
 import { AiUsageSummary } from '../../components/AiUsageSummary'
-import { ArrowLeft, CircleCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button/Button'
@@ -33,10 +33,6 @@ export function ResumeAnalysisPage() {
       </Button>
 
       <header className="analysis-header">
-        <div className="analysis-header__eyebrow">
-          <CircleCheck size={16} aria-hidden="true" />
-          Analysis complete
-        </div>
         <div>
           <h1>Resume analysis</h1>
           <p aria-live="polite">

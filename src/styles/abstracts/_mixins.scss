@@ -18,7 +18,7 @@
   grid-template-columns: auto minmax(0, 1fr);
 
   &:has(> .ai-usage) {
-    grid-template-columns: auto minmax(0, 1fr) clamp(24rem, 33vw, 29rem);
+    grid-template-columns: auto minmax(0, 1fr) 24rem;
   }
 }
 
