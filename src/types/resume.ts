@@ -22,6 +22,7 @@ export interface ExtractSkillsRequest {
   job_description: string
   resume: string
   scan_mode?: ScanMode
+  scan_keywords?: string[]
 }
 
 export interface ExtractSkillsResponse {
@@ -56,6 +57,7 @@ export interface GenerateResumeRequest {
   job_description: string
   include_quantitative_achievements: boolean
   confirmed_missing_skills: string[]
+  scan_evidence?: Record<string, string[]>
   scan_keywords?: string[]
 }
 

@@ -43,16 +43,21 @@ function SkillRows({
           <span className={`skill-list__marker skill-list__marker--${available ? 'matched' : 'missing'}`}>
             {available ? <Check size={15} /> : <CircleAlert size={15} />}
           </span>
-          <span className="skill-list__name">{skillLabel(skill)}</span>
+          <span className="skill-list__name">
+            <span>{skillLabel(skill, isAi)}</span>
+            {isAi && skill.display_phrase && skill.display_phrase !== skill.name && (
+              <small className="skill-list__requirement">Job wording · {skill.display_phrase}</small>
+            )}
+          </span>
           <span className="skill-list__actions">
-            <Tooltip label={copiedSkill === skillLabel(skill) ? 'Copied' : `Copy ${skillLabel(skill)}`}>
+            <Tooltip label={copiedSkill === skillLabel(skill, isAi) ? 'Copied' : `Copy ${skillLabel(skill, isAi)}`}>
               <button
                 type="button"
-                className={`icon-action skill-row-copy${copiedSkill === skillLabel(skill) ? ' is-copied' : ''}`}
-                aria-label={`Copy ${skillLabel(skill)}`}
-                onClick={() => void copySkill(skillLabel(skill))}
+                className={`icon-action skill-row-copy${copiedSkill === skillLabel(skill, isAi) ? ' is-copied' : ''}`}
+                aria-label={`Copy ${skillLabel(skill, isAi)}`}
+                onClick={() => void copySkill(skillLabel(skill, isAi))}
               >
-                {copiedSkill === skillLabel(skill) ? (
+                {copiedSkill === skillLabel(skill, isAi) ? (
                   <>
                     <Check size={17} />
                     <span className="visually-hidden">Copied</span>
@@ -100,7 +105,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
   const foundSkills = getFoundSkills(result.skills)
 
   const copySkills = async (group: CopyGroup, skills: ResumeSkill[]) => {
-    await navigator.clipboard.writeText(skills.map(skillLabel).join(', '))
+    await navigator.clipboard.writeText(skills.map(skill => skillLabel(skill, isAi)).join(', '))
     setCopiedGroup(group)
     window.setTimeout(() => setCopiedGroup(null), 1500)
   }
@@ -117,7 +122,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
             <p>{isAi ? 'All missing skills start checked. Uncheck any you don’t have before generating your resume.'
               : 'See what matches the role and what you may want to add or highlight.'}</p>
             {result.skills.some(skill => skill.display_phrase) && (
-              <p>Wording comes from the job description. Matches and confirmations cover the skill only, regardless of proficiency level.</p>
+              <p>The skill name is the keyword. Job wording shows the requested proficiency level.</p>
             )}
           </div>
         </div>

@@ -8,7 +8,8 @@ export function getFoundSkills(skills: ResumeSkill[]) {
   return skills.filter((skill) => skill.is_available_in_resume)
 }
 
-export function skillLabel(skill: ResumeSkill) {
+export function skillLabel(skill: ResumeSkill, isAi: boolean) {
+  if (isAi) return skill.name
   return skill.display_phrase?.trim() || skill.name
 }
 
