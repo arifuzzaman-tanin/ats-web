@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Tooltip } from '../../../components/ui/Tooltip/Tooltip'
 import { useResumeStore } from '../../../store/resumeStore'
 import type { ExtractSkillsResponse, ResumeSkill } from '../../../types/resume'
-import { getFoundSkills, getMissingSkills, toSkillNames } from '../utils/skillUtils'
+import { getFoundSkills, getMissingSkills, skillLabel } from '../utils/skillUtils'
 
 interface SkillsComparisonProps {
   result: ExtractSkillsResponse
@@ -43,16 +43,16 @@ function SkillRows({
           <span className={`skill-list__marker skill-list__marker--${available ? 'matched' : 'missing'}`}>
             {available ? <Check size={15} /> : <CircleAlert size={15} />}
           </span>
-          <span className="skill-list__name">{skill.name}</span>
+          <span className="skill-list__name">{skillLabel(skill)}</span>
           <span className="skill-list__actions">
-            <Tooltip label={copiedSkill === skill.name ? 'Copied' : `Copy ${skill.name}`}>
+            <Tooltip label={copiedSkill === skillLabel(skill) ? 'Copied' : `Copy ${skillLabel(skill)}`}>
               <button
                 type="button"
-                className={`icon-action skill-row-copy${copiedSkill === skill.name ? ' is-copied' : ''}`}
-                aria-label={`Copy ${skill.name}`}
-                onClick={() => void copySkill(skill.name)}
+                className={`icon-action skill-row-copy${copiedSkill === skillLabel(skill) ? ' is-copied' : ''}`}
+                aria-label={`Copy ${skillLabel(skill)}`}
+                onClick={() => void copySkill(skillLabel(skill))}
               >
-                {copiedSkill === skill.name ? (
+                {copiedSkill === skillLabel(skill) ? (
                   <>
                     <Check size={17} />
                     <span className="visually-hidden">Copied</span>
@@ -100,7 +100,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
   const foundSkills = getFoundSkills(result.skills)
 
   const copySkills = async (group: CopyGroup, skills: ResumeSkill[]) => {
-    await navigator.clipboard.writeText(toSkillNames(skills).join(', '))
+    await navigator.clipboard.writeText(skills.map(skillLabel).join(', '))
     setCopiedGroup(group)
     window.setTimeout(() => setCopiedGroup(null), 1500)
   }
@@ -116,6 +116,9 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
             <h2 id="skills-comparison-title">Your skills at a glance</h2>
             <p>{isAi ? 'All missing skills start checked. Uncheck any you don’t have before generating your resume.'
               : 'See what matches the role and what you may want to add or highlight.'}</p>
+            {result.skills.some(skill => skill.display_phrase) && (
+              <p>Wording comes from the job description. Matches and confirmations cover the skill only, regardless of proficiency level.</p>
+            )}
           </div>
         </div>
       </div>

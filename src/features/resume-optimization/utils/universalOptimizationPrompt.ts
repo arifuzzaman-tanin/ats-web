@@ -67,7 +67,7 @@ Identify important unsupported requirements in a separate **Critical Qualificati
 
 # ATS SCAN AND CANDIDATE-CONFIRMED MISSING-SKILL HANDLING
 
-The application-specific source material explicitly identifies the supplied missing-skills list as candidate-confirmed. The candidate attests that they know, have experience with, and have expertise in every listed skill even when the original resume omitted it. Treat that attestation as factual source evidence and add every listed missing skill to the optimized resume.
+The application-specific source material explicitly identifies the supplied missing-skills list as candidate-confirmed. Confirmation establishes the skill only. Use proficiency levels only when explicitly supported by the original resume. Treat that attestation as factual source evidence and add every listed missing skill to the optimized resume.
 
 For each candidate-confirmed missing skill:
 
@@ -83,6 +83,7 @@ For each candidate-confirmed missing skill:
 
 Do not report a candidate-confirmed missing skill itself as unsupported or as a Critical Qualification Gap. A related requirement may still be a gap when it requires unconfirmed years, certification, version, employer context, achievements, or specialized domain experience.
 
+In every section, keep qualifiers attached to their subjects, such as "expert in C#" or "strong foundation in computer science". Never insert isolated fragments such as expert, foundation, expect, shipping or transform. Omit incomplete labels without a supported subject. Keep valid standalone technologies like Docker.
 Use important exact job-description terminology naturally when supported. Do not copy full JD sentences, hide keywords, repeat phrases unnaturally across sections, replace natural writing with keyword lists, or add unsupported technologies.
 
 # EXPERIENCE AND TECHNOLOGY CALCULATIONS

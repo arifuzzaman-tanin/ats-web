@@ -9,6 +9,7 @@ import { getResumeStatus } from '../utils/getResumeStatus'
 
 const resumeSkillSchema = z.object({
   name: z.string(),
+  display_phrase: z.string().optional(),
   is_available_in_resume: z.boolean(),
   category: z.string().optional(),
   job_description_evidence: z.array(z.string()).optional(),

@@ -8,6 +8,10 @@ export function getFoundSkills(skills: ResumeSkill[]) {
   return skills.filter((skill) => skill.is_available_in_resume)
 }
 
+export function skillLabel(skill: ResumeSkill) {
+  return skill.display_phrase?.trim() || skill.name
+}
+
 export function toSkillNames(skills: ResumeSkill[]) {
   return skills.map((skill) => skill.name)
 }

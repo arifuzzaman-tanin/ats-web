@@ -10,7 +10,7 @@ describe('resumeAnalysisApi transformation', () => {
       resume_score_in_percentage: 78,
       resume_status: 'Excellent',
       skills: [
-        { name: 'python', is_available_in_resume: true },
+        { name: 'python', display_phrase: 'Expert in Python', is_available_in_resume: true },
         { name: 'docker', is_available_in_resume: false },
       ],
       total_matching_skills_in_resume: 1,
@@ -23,6 +23,25 @@ describe('resumeAnalysisApi transformation', () => {
     expect(response.resume_status).toBe('Excellent')
     expect(summary.missingSkillNames).toEqual(['docker'])
     expect(summary.foundSkillNames).toEqual(['python'])
+    expect(summary.foundSkills[0].display_phrase).toBe('Expert in Python')
+  })
+
+  it('preserves backend skill decisions and counts for context-sensitive labels', () => {
+    const skills = [
+      { name: 'BASIC', is_available_in_resume: true },
+      { name: 'shipping logistics', is_available_in_resume: false },
+    ]
+    const response = normalizeExtractSkillsResponse({
+      skills,
+      resume_score_in_percentage: 50,
+      total_matching_skills_in_resume: 1,
+      total_missing_skills_in_resume: 1,
+      total_required_skills_in_job_description: 2,
+      comma_separated_missing_skills: 'shipping logistics',
+    })
+    expect(response.skills).toEqual(skills)
+    expect(response.resume_score_in_percentage).toBe(50)
+    expect(response.comma_separated_missing_skills).toBe('shipping logistics')
   })
 
   it.each([
