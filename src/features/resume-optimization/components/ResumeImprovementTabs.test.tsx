@@ -63,7 +63,7 @@ describe('ResumeImprovementTabs', () => {
     expect(await screen.findByText(/Tailored resume match: 100%.*Original match: 0%/)).toBeInTheDocument()
     expect(extractSkills).toHaveBeenCalledWith({
       resume: 'Candidate\nUsed Docker', job_description: 'Docker required', scan_mode: 'ai',
-    })
+    }, vi.mocked(generateResume).mock.calls[0][1])
     expect(score).toHaveAttribute('aria-valuenow', '100')
     expect(within(screen.getByLabelText('Found skills')).getByText('Docker')).toBeInTheDocument()
     expect(useResumeStore.getState()).toMatchObject({
@@ -144,7 +144,7 @@ describe('ResumeImprovementTabs', () => {
     await screen.findByText(/tailored resume is ready/i)
     expect(extractSkills).toHaveBeenCalledWith({
       resume: 'Edited React experience', job_description: 'React role', scan_mode: 'ai',
-    })
+    }, expect.objectContaining({ type: 'AI scan' }))
   })
 
   it('checks quantitative achievements by default for every new result', () => {
@@ -208,6 +208,6 @@ describe('ResumeImprovementTabs', () => {
     await screen.findByText(/tailored resume is ready/i)
     expect(generateResume).toHaveBeenCalledWith(expect.objectContaining({
       confirmed_missing_skills: ['Docker'],
-    }))
+    }), expect.objectContaining({ type: 'Resume generation' }))
   })
 })

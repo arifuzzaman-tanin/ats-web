@@ -3,7 +3,8 @@ import {
   Ribbon,
   Toolbar,
 } from '@syncfusion/ej2-react-documenteditor'
-import { Check, Download, FileText, LoaderCircle, Save, X } from 'lucide-react'
+import { Check, LoaderCircle, Save, X } from 'lucide-react'
+import { ResumeDownloadButtons } from './ResumeDownloadButtons'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui/Button/Button'
 import {
@@ -158,8 +159,7 @@ export function ResumeDocumentEditor({ sfdt, fileName, onSave, onClose }: Resume
           </div>
           <div className="resume-editor__footer-actions">
             <Button type="button" icon={<Save size={17} />} disabled={!isReady} onClick={handleSave}>Save Changes</Button>
-            <Button type="button" variant="ghost" icon={isExporting === 'pdf' ? <LoaderCircle className="ai-builder__spinner" size={17} /> : <Download size={17} />} disabled={!isReady || isExporting !== null} onClick={() => void handleDownload('pdf')}>Download PDF</Button>
-            <Button type="button" variant="ghost" icon={isExporting === 'docx' ? <LoaderCircle className="ai-builder__spinner" size={17} /> : <FileText size={17} />} disabled={!isReady || isExporting !== null} onClick={() => void handleDownload('docx')}>Download DOCX</Button>
+            <ResumeDownloadButtons disabled={!isReady} downloading={isExporting} onDownload={handleDownload} />
             <Button type="button" variant="ghost" onClick={closeEditor}>Close</Button>
           </div>
         </footer>

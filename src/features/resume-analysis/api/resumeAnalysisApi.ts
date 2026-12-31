@@ -1,3 +1,4 @@
+import { newActivity, recordUsage } from '../../../store/aiUsageStore'
 import { z } from 'zod'
 import axios from 'axios'
 import { checkRateLimit } from '../../../services/rateLimits'
@@ -39,11 +40,16 @@ export function normalizeExtractSkillsResponse(data: unknown): ExtractSkillsResp
 
 export async function extractSkills(
   request: ExtractSkillsRequest,
+  activity = newActivity('AI scan'),
 ): Promise<ExtractSkillsResponse> {
   try {
     const response = await apiClient.post<unknown>(API_ENDPOINTS.extractSkills, request)
+    if (request.scan_mode === 'ai') await recordUsage(activity, response.data)
     return normalizeExtractSkillsResponse(response.data)
   } catch (error) {
+    if (request.scan_mode === 'ai' && axios.isAxiosError(error) && error.response?.data?.ai_usage) {
+      await recordUsage(activity, error.response.data)
+    }
     checkRateLimit(error, request.scan_mode === 'ai' ? 'ai_scan' : 'quick_scan')
     if (axios.isAxiosError(error)) {
       const message = (error.response?.data as { error?: unknown } | undefined)?.error

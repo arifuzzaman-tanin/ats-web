@@ -1,3 +1,4 @@
+import { AiUsageSummary } from '../../components/AiUsageSummary'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -75,6 +76,7 @@ export function ResumeScannerPage() {
           <h1>Check Your Resume Against a Job Description</h1>
           <p>Upload your resume and add the job description to see how well they match.</p>
         </header>
+        <AiUsageSummary />
       </div>
 
       <form
