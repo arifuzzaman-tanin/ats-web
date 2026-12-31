@@ -3,6 +3,8 @@ import { ArrowLeft, LockKeyhole } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
+import { CooldownNotice } from '../../components/CooldownNotice'
+import { CooldownError, useCooldowns } from '../../services/rateLimits'
 import { Card } from '../../components/ui/Card/Card'
 import { useAnalyzeResumeMutation } from '../../features/resume-analysis/hooks/useAnalyzeResumeMutation'
 import { JobDescriptionInput } from '../../features/resume-scanner/components/JobDescriptionInput'
@@ -22,6 +24,7 @@ export function ResumeScannerPage() {
   const jobDescription = useResumeStore((state) => state.jobDescription)
   const resetAnalysis = useResumeStore((state) => state.resetAnalysis)
   const setSelectedScanMode = useResumeStore((state) => state.setSelectedScanMode)
+  const cooldown = useCooldowns()
   const analyzeMutation = useAnalyzeResumeMutation()
   const [activeScanMode, setActiveScanMode] = useState<ScanMode>()
 
@@ -52,7 +55,7 @@ export function ResumeScannerPage() {
   }
 
   const runScan = (mode: ScanMode) => {
-    if (analyzeMutation.isPending) return
+    if (analyzeMutation.isPending || cooldown[mode]) return
     setActiveScanMode(mode)
     setSelectedScanMode(mode)
     void handleSubmit((values) => submitScan(values, mode))()
@@ -87,6 +90,8 @@ export function ResumeScannerPage() {
           <div className="scanner-card__actions">
             <ScanOptions
               disabled={isScanDisabled}
+              aiDisabled={cooldown.ai > 0}
+              quickDisabled={cooldown.quick > 0}
               isPending={analyzeMutation.isPending}
               activeMode={activeScanMode}
               onScan={runScan}
@@ -94,7 +99,9 @@ export function ResumeScannerPage() {
           </div>
         </Card>
 
-        {analyzeMutation.error ? (
+        <CooldownNotice seconds={cooldown.ai} action="AI scan" suggestQuick={!cooldown.quick} />
+        <CooldownNotice seconds={cooldown.quick} action="Quick Scan" />
+        {analyzeMutation.error && !(analyzeMutation.error instanceof CooldownError) ? (
           <p className="form-error" role="alert">
             {analyzeMutation.error instanceof Error
               ? analyzeMutation.error.message

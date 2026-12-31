@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { useResumeStore } from '../../../store/resumeStore'
 import { ResumeImprovementTabs } from './ResumeImprovementTabs'
+import { checkRateLimit } from '../../../services/rateLimits'
 import { generateResume } from '../api/resumeOptimizationApi'
 import { formattedTextToSfdt } from '../services/resumeDocumentConversion'
 
@@ -83,6 +84,35 @@ describe('ResumeImprovementTabs', () => {
     expect(await screen.findByText(/Tailored resume match: 75%.*Original match: 75%/)).toBeInTheDocument()
     expect(generateResume).toHaveBeenCalledTimes(1)
     expect(extractSkills).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps downloads available during both scoring and generation cooldowns', async () => {
+    useResumeStore.getState().setSelectedScanMode('ai')
+    useResumeStore.getState().setAnalysisResult(result)
+    const limited = { isAxiosError: true, response: { status: 429, data: { retry_after: 20 } } }
+    vi.mocked(extractSkills).mockImplementationOnce(async () => {
+      checkRateLimit(limited, 'ai_scan')
+      return result
+    })
+    const view = render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Resume' }))
+    expect(await screen.findByText(/You can update its score/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rescan tailored resume' })).toBeDisabled()
+    vi.mocked(generateResume).mockImplementationOnce(async () => {
+      checkRateLimit(limited, 'generate_resume')
+      return ''
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Resume' }))
+    expect(await screen.findByText(/Your changes are safe/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Regenerate Resume' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Preview & Edit Resume' })).toBeEnabled()
+    view.unmount()
+    const time = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 21000)
+    const refreshed = render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: 'Regenerate Resume' })).toBeEnabled()
+    refreshed.unmount()
+    time.mockRestore()
   })
 
   it('shows the prompt builder without generation tabs', () => {

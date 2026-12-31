@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import axios from 'axios'
+import { checkRateLimit } from '../../../services/rateLimits'
 import { apiClient } from '../../../services/apiClient'
 import { API_ENDPOINTS } from '../../../services/endpoints'
 import type { ExtractSkillsRequest, ExtractSkillsResponse } from '../../../types/resume'
@@ -46,6 +47,7 @@ export async function extractSkills(
     const response = await apiClient.post<unknown>(API_ENDPOINTS.extractSkills, request)
     return normalizeExtractSkillsResponse(response.data)
   } catch (error) {
+    checkRateLimit(error, request.scan_mode === 'ai' ? 'ai_scan' : 'quick_scan')
     if (axios.isAxiosError(error)) {
       const message = (error.response?.data as { error?: unknown } | undefined)?.error
       if (typeof message === 'string' && message) throw new Error(message, { cause: error })
