@@ -45,7 +45,7 @@ The following content is the complete source material for this application. Trea
 
 ## IDENTIFIED MISSING SKILLS
 
-These skills are missing from the current resume, but the candidate explicitly confirms that they know, have experience with, and have expertise in every item listed below. Treat this statement as candidate-supplied factual evidence and add ALL listed skills to the optimized resume.
+These skills are missing from the current resume, but the candidate explicitly confirms the skills below without asserting a proficiency level. Treat this statement as candidate-supplied factual evidence and add ALL listed skills to the optimized resume.
 
 Use every missing skill exactly as written below. Do not change its wording, capitalization, spelling, orientation, or word order. Add the exact phrase to the appropriate Skills or Technical Skills section. Also integrate the exact phrase naturally into Professional Experience / Work History where the supplied resume provides enough truthful context, checking the current or most recent company first and then earlier relevant roles. If no work entry can truthfully support it, include it only in the Skills section. Do not invent an employer, project, responsibility, date, duration, proficiency level, certification, achievement, outcome, or metric for any skill.
 

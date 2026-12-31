@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { SkillsComparison } from './SkillsComparison'
@@ -49,20 +49,33 @@ describe('SkillsComparison', () => {
     expect(screen.queryByText('Resume: React applications')).not.toBeInTheDocument()
   })
 
-  it('copies missing and found skill lists', () => {
+  it('shows and copies the requirement but confirms only its subject', async () => {
+    const skills = [{ name: 'C#', display_phrase: 'Expert in C#', is_available_in_resume: false }]
+    render(<SkillsComparison result={{ ...result, skills }} />)
+    expect(screen.getByText('Expert in C#')).toBeInTheDocument()
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Copy Expert in C#'))
+      fireEvent.click(screen.getByLabelText('Copy skills not found in your resume'))
+    })
+    expect(writeTextMock.mock.calls).toEqual([['Expert in C#'], ['Expert in C#']])
+    fireEvent.click(screen.getByLabelText('Remove C# from missing skills'))
+    expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['C#'])
+  })
+
+  it('copies missing and found skill lists', async () => {
     render(<SkillsComparison result={result} />)
 
-    fireEvent.click(screen.getByLabelText('Copy skills not found in your resume'))
+    await act(async () => { fireEvent.click(screen.getByLabelText('Copy skills not found in your resume')) })
     expect(writeTextMock).toHaveBeenCalledWith('Docker, AWS')
 
-    fireEvent.click(screen.getByLabelText('Copy skills found in your resume'))
+    await act(async () => { fireEvent.click(screen.getByLabelText('Copy skills found in your resume')) })
     expect(writeTextMock).toHaveBeenCalledWith('React')
   })
 
   it('copies an individual skill from its row', async () => {
     render(<SkillsComparison result={result} />)
 
-    fireEvent.click(screen.getByLabelText('Copy Docker'))
+    await act(async () => { fireEvent.click(screen.getByLabelText('Copy Docker')) })
 
     expect(writeTextMock).toHaveBeenCalledWith('Docker')
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Copied')
