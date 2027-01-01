@@ -5,6 +5,7 @@ import { extractSkills } from '../../resume-analysis/api/resumeAnalysisApi'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { useResumeStore } from '../../../store/resumeStore'
+import { useAiUsage } from '../../../store/aiUsageStore'
 import { ResumeImprovementTabs } from './ResumeImprovementTabs'
 import { checkRateLimit } from '../../../services/rateLimits'
 import { generateResume } from '../api/resumeOptimizationApi'
@@ -41,6 +42,20 @@ describe('ResumeImprovementTabs', () => {
     useResumeStore.getState().resetAll()
   })
 
+  it.each(['quick', 'ai'] as const)('only shows saved AI usage in AI mode (scan: %s)', (mode) => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode(mode)
+    store.setAnalysisResult(result)
+    const previousUsage = useAiUsage.getState()
+    useAiUsage.setState({ totalTokens: 100 })
+    try {
+      render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+      expect(Boolean(screen.queryByLabelText('Your AI usage'))).toBe(mode === 'ai')
+    } finally {
+      useAiUsage.setState(previousUsage)
+    }
+  })
+
   it('rescans the generated document and updates the visible score and skill groups', async () => {
     const store = useResumeStore.getState()
     store.setSelectedScanMode('ai')
@@ -71,6 +86,34 @@ describe('ResumeImprovementTabs', () => {
       resumeText: 'Original experience', confirmedMissingSkills: ['Docker'],
       includeQuantitativeAchievements: false,
     })
+  })
+
+  it.each([true, false])('only highlights actual gaps after regeneration (missing: %s)', async (missing) => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode('ai')
+    store.setAnalysisResult(result)
+    store.setGeneratedResumeSfdt(formattedTextToSfdt('Docker'))
+    store.setGeneratedAnalysisResult(result)
+    let finishScan!: (value: ExtractSkillsResponse) => void
+    vi.mocked(extractSkills).mockReturnValueOnce(new Promise(resolve => { finishScan = resolve }))
+    render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Resume' }))
+    expect(screen.queryByLabelText('Missing skills')).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: /Checking Match/ })
+    expect(screen.queryByLabelText('Missing skills')).not.toBeInTheDocument()
+    finishScan(missing ? result : {
+      ...result, resume_score_in_percentage: 100, comma_separated_missing_skills: '',
+      skills: [{ name: 'Docker', is_available_in_resume: true }],
+      total_matching_skills_in_resume: 1, total_missing_skills_in_resume: 0,
+    })
+    await screen.findByRole('button', { name: 'Regenerate Resume' })
+    const section = screen.queryByRole('region', { name: 'Skills Not Found in Your Resume' })
+    if (missing) {
+      expect(section).toHaveAttribute('data-highlight', 'true')
+      expect(within(screen.getByLabelText('Missing skills')).getByText('Docker')).toBeInTheDocument()
+    } else {
+      expect(section).not.toBeInTheDocument()
+    }
   })
 
   it('rejects an incomplete generated document before replacing the previous one', async () => {

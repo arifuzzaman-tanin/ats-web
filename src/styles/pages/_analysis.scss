@@ -339,6 +339,10 @@
 }
 
 .skills-board {
+  &:not(:has(.skill-group--missing)) {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
   display: grid;
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 0.85rem;
@@ -369,6 +373,19 @@
 
 .skill-group--missing .skill-group__header {
   background: linear-gradient(90deg, rgba($color-error, 0.055), rgba($color-error, 0.015));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skill-group--missing[data-highlight='true'] {
+    animation: missing-skills-blink 700ms ease-in-out 2;
+  }
+}
+
+@keyframes missing-skills-blink {
+  50% {
+    background-color: rgba($color-error, 0.12);
+    box-shadow: inset 0 0 0 2px $color-error;
+  }
 }
 
 .skill-group--matched .skill-group__header {

@@ -38,8 +38,8 @@ describe('SkillsComparison', () => {
   it('groups missing skills before found skills', () => {
     render(<SkillsComparison result={result} />)
 
-    expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Already matched' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Skills Not Found in Your Resume' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Skills Found in Your Resume' })).toBeInTheDocument()
     expect(screen.queryByText('Add or highlight')).not.toBeInTheDocument()
     expect(screen.queryByText('Matched')).not.toBeInTheDocument()
     expect(screen.getByText('Docker')).toBeInTheDocument()
@@ -47,6 +47,21 @@ describe('SkillsComparison', () => {
     expect(screen.getByText('React')).toBeInTheDocument()
     expect(screen.queryByText('Job: React')).not.toBeInTheDocument()
     expect(screen.queryByText('Resume: React applications')).not.toBeInTheDocument()
+  })
+
+  it('hides the missing skills section and AI instructions when all skills match', () => {
+    useResumeStore.getState().setSelectedScanMode('ai')
+    render(<SkillsComparison result={{
+      ...result,
+      skills: result.skills.filter(skill => skill.is_available_in_resume),
+      comma_separated_missing_skills: '',
+      total_missing_skills_in_resume: 0,
+      total_required_skills_in_job_description: 1,
+    }} />)
+
+    expect(screen.queryByText('Skills Not Found in Your Resume')).not.toBeInTheDocument()
+    expect(screen.queryByText(/All missing skills start checked/)).not.toBeInTheDocument()
+    expect(screen.getByText('React')).toBeInTheDocument()
   })
 
   it('copies the searchable AI keyword separately from the job proficiency requirement', async () => {
@@ -101,6 +116,10 @@ describe('SkillsComparison', () => {
 
     expect(screen.queryByText('Docker')).not.toBeInTheDocument()
     expect(useResumeStore.getState().confirmedMissingSkills).toEqual(['Docker'])
+
+    fireEvent.click(screen.getByLabelText('Remove AWS from missing skills'))
+    expect(screen.queryByLabelText('Missing skills')).not.toBeInTheDocument()
+    expect(screen.getByText('React')).toBeInTheDocument()
   })
 
   it('selects all missing AI skills by default and respects unchecked skills on rescan', () => {
