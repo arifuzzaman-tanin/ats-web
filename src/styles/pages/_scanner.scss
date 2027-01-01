@@ -80,6 +80,14 @@
     gap: 1.45rem;
     margin-bottom: 1.55rem;
 
+    small {
+      color: $color-muted;
+      font-variant-numeric: tabular-nums;
+
+      &[data-limit="warning"] { color: #b45309; }
+      &[data-limit="exceeded"] { color: #b91c1c; }
+    }
+
     h2 {
       font-size: 1.125rem;
       font-weight: 600;

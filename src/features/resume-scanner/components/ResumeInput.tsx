@@ -2,6 +2,8 @@ import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { useResumeStore } from '../../../store/resumeStore'
 import type { ResumeInputMode } from '../../../types/resume'
+import { RESUME_LIMIT } from '../inputLimits'
+import { CharacterCounter } from './CharacterCounter'
 import { extractResumeText } from '../services/resumeTextExtractor'
 import { ResumeInputToggle } from './ResumeInputToggle'
 import { ResumeTextInput } from './ResumeTextInput'
@@ -21,7 +23,7 @@ export function ResumeInput({ error }: ResumeInputProps) {
   const setUploadedFileMetadata = useResumeStore((state) => state.setUploadedFileMetadata)
 
   const handleFileSelect = async (file: File) => {
-    setFileError('')
+    handleClearFile()
     setUploadedFileName(file.name)
     setUploadedFileMetadata({ name: file.name, size: file.size, type: file.type })
 
@@ -29,6 +31,7 @@ export function ResumeInput({ error }: ResumeInputProps) {
       const text = await extractResumeText(file)
       setResumeText(text)
     } catch (caughtError) {
+      handleClearFile()
       setFileError(caughtError instanceof Error ? caughtError.message : 'Unable to read file.')
     }
   }
@@ -46,7 +49,14 @@ export function ResumeInput({ error }: ResumeInputProps) {
         <span className="input-section__icon input-section__icon--blue">
           <FileText size={26} />
         </span>
-        <h2 id="resume-input-title">Your Resume</h2>
+        <div>
+          <h2 id="resume-input-title">Your Resume</h2>
+          {mode === 'upload' && !uploadedFileName ? (
+            <small id="resume-limit">1 MB max &middot; {RESUME_LIMIT.toLocaleString('en-US')} characters</small>
+          ) : (
+            <CharacterCounter id="resume-limit" value={resumeText} limit={RESUME_LIMIT} />
+          )}
+        </div>
       </div>
       <div className="resume-input-shell">
         {mode === 'upload' ? (
@@ -56,12 +66,16 @@ export function ResumeInput({ error }: ResumeInputProps) {
             onClearFile={handleClearFile}
           />
         ) : (
-          <ResumeTextInput value={resumeText} onChange={setResumeText} />
+          <ResumeTextInput invalid={!!error} value={resumeText} onChange={setResumeText} />
         )}
-        {uploadedFileName ? null : <ResumeInputToggle mode={mode} onChange={setMode} />}
+        {uploadedFileName ? null : (
+          <ResumeInputToggle mode={mode} onChange={(next) => {
+            setFileError('')
+            setMode(next)
+          }} />
+        )}
       </div>
-      {fileError ? <p className="field-error">{fileError}</p> : null}
-      {error ? <p className="field-error">{error}</p> : null}
+      {fileError || error ? <p className="field-error" role="alert">{fileError || error}</p> : null}
     </section>
   )
 }

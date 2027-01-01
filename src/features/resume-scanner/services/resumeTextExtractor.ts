@@ -2,6 +2,7 @@ import mammoth from 'mammoth'
 import JSZip from 'jszip'
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url'
+import { MAX_FILE_BYTES } from '../inputLimits'
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
@@ -20,6 +21,9 @@ function getResumeFileExtension(file: File): SupportedResumeExtension | undefine
 }
 
 export function validateResumeFile(file: File): void {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error('Please upload a resume of 1 MB or less.')
+  }
   if (!getResumeFileExtension(file)) {
     throw new Error('Unsupported file. Please upload a PDF, DOCX, or TXT resume.')
   }

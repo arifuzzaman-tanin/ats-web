@@ -1,11 +1,12 @@
 import { X } from 'lucide-react'
 
 interface ResumeTextInputProps {
+  invalid: boolean
   value: string
   onChange: (value: string) => void
 }
 
-export function ResumeTextInput({ value, onChange }: ResumeTextInputProps) {
+export function ResumeTextInput({ invalid, value, onChange }: ResumeTextInputProps) {
   return (
     <>
       <textarea
@@ -14,6 +15,8 @@ export function ResumeTextInput({ value, onChange }: ResumeTextInputProps) {
         onChange={(event) => onChange(event.target.value)}
         placeholder="Paste your resume text here..."
         aria-label="Resume text"
+        aria-describedby="resume-limit"
+        aria-invalid={invalid}
       />
       {value ? (
         <button

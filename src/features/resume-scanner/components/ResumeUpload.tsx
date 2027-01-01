@@ -79,6 +79,7 @@ export function ResumeUpload({ fileName, onFileSelect, onClearFile }: ResumeUplo
       onDragOver={(event) => event.preventDefault()}
       onDrop={handleDrop}
       aria-label="Upload resume file"
+      aria-describedby="resume-limit"
     >
       <input
         ref={inputRef}
