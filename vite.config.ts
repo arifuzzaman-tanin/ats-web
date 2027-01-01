@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
   // Local development runs at the domain root; GitHub Pages serves the build from /ats-web/.
-  base: command === 'build' ? '/ats-web/' : '/',
+  base: '/',
   plugins: [react()],
   server: {
     host: 'localhost',
