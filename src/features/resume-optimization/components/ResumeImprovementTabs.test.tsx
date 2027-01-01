@@ -98,8 +98,10 @@ describe('ResumeImprovementTabs', () => {
     vi.mocked(extractSkills).mockReturnValueOnce(new Promise(resolve => { finishScan = resolve }))
     render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate Resume' }))
+    expect(screen.getByText('Updating your resume')).toBeVisible()
     expect(screen.queryByLabelText('Missing skills')).not.toBeInTheDocument()
     await screen.findByRole('button', { name: /Checking Match/ })
+    expect(screen.getByText('Checking your match')).toBeVisible()
     expect(screen.queryByLabelText('Missing skills')).not.toBeInTheDocument()
     finishScan(missing ? result : {
       ...result, resume_score_in_percentage: 100, comma_separated_missing_skills: '',
@@ -107,6 +109,7 @@ describe('ResumeImprovementTabs', () => {
       total_matching_skills_in_resume: 1, total_missing_skills_in_resume: 0,
     })
     await screen.findByRole('button', { name: 'Regenerate Resume' })
+    expect(screen.queryByText('Checking your match')).not.toBeInTheDocument()
     const section = screen.queryByRole('region', { name: 'Skills Not Found in Your Resume' })
     if (missing) {
       expect(section).toHaveAttribute('data-highlight', 'true')
@@ -125,6 +128,7 @@ describe('ResumeImprovementTabs', () => {
     render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate Resume' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Docker')
+    expect(screen.queryByText('Updating your resume')).not.toBeInTheDocument()
     expect(useResumeStore.getState().generatedResumeSfdt).toContain('Docker')
     expect(extractSkills).not.toHaveBeenCalled()
   })
