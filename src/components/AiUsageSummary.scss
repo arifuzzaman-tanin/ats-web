@@ -43,12 +43,6 @@
   p:first-child svg, p:first-child &__cost { color: $color-primary-dark; }
   &__cost { border-left: 1px solid $color-border-strong; padding-left: 0.85rem; }
   &__missing { grid-column: 2 / -1; }
-  details {
-    grid-column: 1 / -1;
-    font-size: 0.75rem;
-    summary { cursor: pointer; }
-    div { margin-top: 0.4rem; overflow-wrap: anywhere; }
-  }
   small { grid-column: 1 / -1; font-size: 0.75rem; }
 
   button {
