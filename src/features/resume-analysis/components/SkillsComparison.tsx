@@ -7,6 +7,7 @@ import { getFoundSkills, getMissingSkills, skillLabel } from '../utils/skillUtil
 
 interface SkillsComparisonProps {
   result: ExtractSkillsResponse
+  missingSkillsDisplay?: 'normal' | 'hidden' | 'highlight'
 }
 
 type CopyGroup = 'missing' | 'found'
@@ -95,13 +96,14 @@ function SkillRows({
   )
 }
 
-export function SkillsComparison({ result }: SkillsComparisonProps) {
+export function SkillsComparison({ result, missingSkillsDisplay = 'normal' }: SkillsComparisonProps) {
   const [copiedGroup, setCopiedGroup] = useState<CopyGroup | null>(null)
   const confirmedMissingSkills = useResumeStore((state) => state.confirmedMissingSkills)
   const confirmMissingSkill = useResumeStore((state) => state.confirmMissingSkill)
   const isAi = useResumeStore(state => state.selectedScanMode === 'ai')
   const missingSkills = getMissingSkills(result.skills)
     .filter((skill) => isAi || !confirmedMissingSkills.includes(skill.name))
+  const hasMissingSkills = missingSkillsDisplay !== 'hidden' && missingSkills.length > 0
   const foundSkills = getFoundSkills(result.skills)
 
   const copySkills = async (group: CopyGroup, skills: ResumeSkill[]) => {
@@ -119,8 +121,10 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
           </span>
           <div>
             <h2 id="skills-comparison-title">Your skills at a glance</h2>
-            <p>{isAi ? 'All missing skills start checked. Uncheck any you don’t have before generating your resume.'
-              : 'See what matches the role and what you may want to add or highlight.'}</p>
+            {hasMissingSkills && (
+              <p>{isAi ? 'All missing skills start checked. Uncheck any you don’t have before generating your resume.'
+                : 'See what matches the role and what you may want to add or highlight.'}</p>
+            )}
             {result.skills.some(skill => skill.display_phrase) && (
               <p>The skill name is the keyword. Job wording shows the requested proficiency level.</p>
             )}
@@ -128,33 +132,38 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
         </div>
       </div>
       <div className="skills-board">
-        <section className="skill-group skill-group--missing" aria-labelledby="missing-skills-title">
-          <div className="skill-group__header">
-            <div className="skill-group__heading">
-              <span className="skill-group__icon"><CircleAlert size={18} /></span>
-              <div>
-                <h3 id="missing-skills-title">Skills Not Found in Your Resume</h3>
-                <p>Skills to add or highlight</p>
+        {hasMissingSkills && (
+          <section
+            className="skill-group skill-group--missing"
+            aria-labelledby="missing-skills-title"
+            data-highlight={missingSkillsDisplay === 'highlight'}
+          >
+            <div className="skill-group__header">
+              <div className="skill-group__heading">
+                <span className="skill-group__icon"><CircleAlert size={18} /></span>
+                <div>
+                  <h3 id="missing-skills-title">Skills Not Found in Your Resume</h3>
+                  <p>Skills to add or highlight</p>
+                </div>
+              </div>
+              <div className="skill-group__actions">
+                <span className="skill-group__count">{missingSkills.length}</span>
+                <Tooltip label="Copy skills not found in your resume">
+                  <button
+                    type="button"
+                    className={`icon-action skill-group-copy${copiedGroup === 'missing' ? ' is-copied' : ''}`}
+                    aria-label="Copy skills not found in your resume"
+                    onClick={() => void copySkills('missing', missingSkills)}
+                  >
+                    {copiedGroup === 'missing' ? <Check size={16} /> : <Copy size={16} />}
+                    {copiedGroup === 'missing' ? 'Copied' : 'Copy all'}
+                  </button>
+                </Tooltip>
               </div>
             </div>
-            <div className="skill-group__actions">
-              <span className="skill-group__count">{missingSkills.length}</span>
-              <Tooltip label="Copy skills not found in your resume">
-                <button
-                  type="button"
-                  className={`icon-action skill-group-copy${copiedGroup === 'missing' ? ' is-copied' : ''}`}
-                  aria-label="Copy skills not found in your resume"
-                  onClick={() => void copySkills('missing', missingSkills)}
-                  disabled={missingSkills.length === 0}
-                >
-                  {copiedGroup === 'missing' ? <Check size={16} /> : <Copy size={16} />}
-                  {copiedGroup === 'missing' ? 'Copied' : 'Copy all'}
-                </button>
-              </Tooltip>
-            </div>
-          </div>
-          <SkillRows skills={missingSkills} available={false} label="Missing skills" onDismiss={confirmMissingSkill} />
-        </section>
+            <SkillRows skills={missingSkills} available={false} label="Missing skills" onDismiss={confirmMissingSkill} />
+          </section>
+        )}
 
         <section className="skill-group skill-group--matched" aria-labelledby="matched-skills-title">
           <div className="skill-group__header">

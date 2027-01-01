@@ -15,8 +15,9 @@ import { formattedTextToSfdt, missingResumeKeywords, resumePlainText } from '../
 import { downloadDocxFromSfdt, downloadTextPdfFromSfdt, safeResumeFileName } from '../services/resumeExportService'
 import { ResumeDocumentEditor } from './ResumeDocumentEditor'
 
-interface AIResumeBuilderProps {
+export interface AIResumeBuilderProps {
   result: ExtractSkillsResponse
+  onRegenerationChange?: (status: 'idle' | 'pending' | 'saved') => void
 }
 
 function ResumeActivityIcon({ scanning }: { scanning: boolean }) {
@@ -37,7 +38,7 @@ function ResumeActivityIcon({ scanning }: { scanning: boolean }) {
   )
 }
 
-export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
+export function AIResumeBuilder({ result, onRegenerationChange }: AIResumeBuilderProps) {
   const uploadedFileName = useResumeStore((state) => state.uploadedFileName)
   const resumeText = useResumeStore((state) => state.resumeText)
   const jobDescription = useResumeStore((state) => state.jobDescription)
@@ -96,12 +97,14 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
 
   const saveDocument = (sfdt: string) => {
     if (resumePlainText(sfdt) !== resumePlainText(generatedResumeSfdt)) {
+      onRegenerationChange?.('idle')
       setGeneratedAnalysis(undefined)
     }
     setGeneratedResumeSfdt(sfdt)
   }
 
   const generateResume = async () => {
+    if (isGenerated) onRegenerationChange?.('pending')
     setIsGenerating(true)
     setError('')
     try {
@@ -124,7 +127,9 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
       }
       setGeneratedResumeSfdt(sfdt)
       void rescore(sfdt, activity)
+      if (isGenerated) onRegenerationChange?.('saved')
     } catch (caughtError) {
+      if (isGenerated) onRegenerationChange?.('idle')
       if (!(caughtError instanceof CooldownError)) {
         setError(caughtError instanceof Error ? caughtError.message : 'Unable to generate your resume.')
       }

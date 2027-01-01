@@ -1,6 +1,6 @@
 import { AiUsageSummary } from '../../components/AiUsageSummary'
 import { ArrowLeft } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button/Button'
 import { Card } from '../../components/ui/Card/Card'
@@ -12,6 +12,7 @@ import { useResumeStore } from '../../store/resumeStore'
 
 export function ResumeAnalysisPage() {
   const navigate = useNavigate()
+  const [regeneration, setRegeneration] = useState<'idle' | 'pending' | 'saved'>('idle')
   const original = useResumeStore((state) => state.analysisResult)
   const generated = useResumeStore((state) => state.generatedAnalysisResult)
   const result = generated ?? original
@@ -51,10 +52,14 @@ export function ResumeAnalysisPage() {
             <MatchScore score={result.resume_score_in_percentage} status={result.resume_status} />
             <ResumeStatusSummary status={result.resume_status} />
           </Card>
-          <ResumeImprovementTabs key={selectedScanMode ?? 'quick'} result={result} />
+          <ResumeImprovementTabs key={selectedScanMode ?? 'quick'} result={result} onRegenerationChange={setRegeneration} />
         </div>
         <Card className="analysis-layout__right">
-          <SkillsComparison result={result} />
+          <SkillsComparison
+            result={result}
+            missingSkillsDisplay={regeneration === 'idle' ? 'normal'
+              : regeneration === 'pending' || !generated ? 'hidden' : 'highlight'}
+          />
         </Card>
       </div>
     </main>
