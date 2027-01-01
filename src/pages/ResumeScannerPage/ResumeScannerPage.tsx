@@ -1,7 +1,7 @@
 import { AiUsageSummary } from '../../components/AiUsageSummary'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { CooldownNotice } from '../../components/CooldownNotice'
@@ -10,12 +10,15 @@ import { Card } from '../../components/ui/Card/Card'
 import { useAnalyzeResumeMutation } from '../../features/resume-analysis/hooks/useAnalyzeResumeMutation'
 import { JobDescriptionInput } from '../../features/resume-scanner/components/JobDescriptionInput'
 import { ResumeInput } from '../../features/resume-scanner/components/ResumeInput'
+import { characterCount, JOB_LIMIT, RESUME_LIMIT } from '../../features/resume-scanner/inputLimits'
 import {
   ScanOptions,
   type ScanMode,
 } from '../../features/resume-scanner/components/ScanOptions'
 import {
   resumeScannerSchema,
+  resumeSizeError,
+  jobSizeError,
   type ResumeScannerFormValues,
 } from '../../features/resume-scanner/schemas/resumeScannerSchema'
 import { useResumeStore } from '../../store/resumeStore'
@@ -62,7 +65,9 @@ export function ResumeScannerPage() {
     void handleSubmit((values) => submitScan(values, mode))()
   }
 
-  const isScanDisabled = !resumeText.trim() || !jobDescription.trim()
+  const resumeFits = useMemo(() => characterCount(resumeText) <= RESUME_LIMIT, [resumeText])
+  const jobFits = useMemo(() => characterCount(jobDescription) <= JOB_LIMIT, [jobDescription])
+  const isScanDisabled = !resumeFits || !jobFits || !resumeText.trim() || !jobDescription.trim()
 
   return (
     <main className="scanner-page">
@@ -86,8 +91,8 @@ export function ResumeScannerPage() {
       >
         <Card className="scanner-card">
           <div className="scanner-card__grid" aria-busy={analyzeMutation.isPending}>
-            <ResumeInput error={errors.resumeText?.message} />
-            <JobDescriptionInput error={errors.jobDescription?.message} />
+            <ResumeInput error={resumeFits ? errors.resumeText?.message : resumeSizeError} />
+            <JobDescriptionInput error={jobFits ? errors.jobDescription?.message : jobSizeError} />
           </div>
           <div className="scanner-card__actions">
             <ScanOptions

@@ -28,6 +28,56 @@ describe('resume scanner flow', () => {
     useResumeStore.getState().setJobDescription('Looking for a software developer')
   })
 
+  it('rejects an oversized drop without leaving a scannable resume', async () => {
+    renderScanner()
+    const file = new File([new Uint8Array(1024 * 1024 + 1)], 'large.pdf')
+    fireEvent.drop(screen.getByLabelText('Upload resume file'), {
+      dataTransfer: { files: { item: () => file } },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 MB')
+    expect(screen.queryByText('Resume selected')).toBeNull()
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Paste text' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('blocks scans when a small file contains too many characters', async () => {
+    renderScanner()
+    const file = Object.assign(new File(['a'.repeat(20_001)], 'resume.txt'), {
+      text: async () => 'a'.repeat(20_001),
+    })
+    fireEvent.drop(screen.getByLabelText('Upload resume file'), {
+      dataTransfer: { files: { item: () => file } },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('20,000 characters')
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove uploaded resume' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([['Resume text', 20_000], ['Job description', 15_000]] as const)(
+    'blocks scans until %s fits', (label, limit) => {
+    renderScanner()
+    fireEvent.click(screen.getByRole('button', { name: 'Paste text' }))
+    const field = screen.getByLabelText(label)
+    const counter = document.getElementById(field.getAttribute('aria-describedby')!)
+    const full = 'a'.repeat(limit)
+    fireEvent.change(field, { target: { value: full.slice(0, limit * 0.9 - 1) } })
+    expect(counter).not.toHaveAttribute('data-limit')
+    fireEvent.change(field, { target: { value: full.slice(0, limit * 0.9) } })
+    expect(counter).toHaveAttribute('data-limit', 'warning')
+    fireEvent.change(field, { target: { value: full + 'x' } })
+    expect(counter).toHaveAttribute('data-limit', 'exceeded')
+    expect(screen.getByRole('alert')).toHaveTextContent(limit.toLocaleString('en-US'))
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeDisabled()
+    fireEvent.change(field, { target: { value: full } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Scan with AI/ })).toBeEnabled()
+  })
+
   it('counts down for AI only and recovers without resubmitting', async () => {
     const post = vi.spyOn(apiClient, 'post').mockRejectedValueOnce({
       isAxiosError: true,

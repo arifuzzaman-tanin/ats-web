@@ -1,4 +1,6 @@
 import { FileText, X } from 'lucide-react'
+import { JOB_LIMIT } from '../inputLimits'
+import { CharacterCounter } from './CharacterCounter'
 import { useResumeStore } from '../../../store/resumeStore'
 
 interface JobDescriptionInputProps {
@@ -15,7 +17,10 @@ export function JobDescriptionInput({ error }: JobDescriptionInputProps) {
         <span className="input-section__icon input-section__icon--green">
           <FileText size={26} />
         </span>
-        <h2 id="job-description-title">Job Description</h2>
+        <div>
+          <h2 id="job-description-title">Job Description</h2>
+          <CharacterCounter id="job-limit" value={jobDescription} limit={JOB_LIMIT} />
+        </div>
       </div>
       <div className="resume-textarea-shell">
         <textarea
@@ -24,6 +29,8 @@ export function JobDescriptionInput({ error }: JobDescriptionInputProps) {
           onChange={(event) => setJobDescription(event.target.value)}
           placeholder="Paste the job description here..."
           aria-label="Job description"
+          aria-describedby="job-limit"
+          aria-invalid={!!error}
         />
         {jobDescription ? (
           <button
@@ -36,7 +43,7 @@ export function JobDescriptionInput({ error }: JobDescriptionInputProps) {
           </button>
         ) : null}
       </div>
-      {error ? <p className="field-error">{error}</p> : null}
+      {error ? <p className="field-error" role="alert">{error}</p> : null}
     </section>
   )
 }

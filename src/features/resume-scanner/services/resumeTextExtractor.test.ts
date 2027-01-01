@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { describe, expect, it, vi } from 'vitest'
-import { extractResumeText } from './resumeTextExtractor'
+import { extractResumeText, validateResumeFile } from './resumeTextExtractor'
 
 // Mammoth's Node entry point expects a Buffer instead of the browser's ArrayBuffer.
 vi.mock('mammoth', async (importOriginal) => {
@@ -31,6 +31,12 @@ function file(name: string, data: ArrayBuffer) {
 }
 
 describe('resume contact extraction', () => {
+  it('allows exactly 1 MB and rejects larger files before parsing', async () => {
+    const data = new Uint8Array(1024 * 1024)
+    expect(() => validateResumeFile(new File([data], 'resume.pdf'))).not.toThrow()
+    await expect(extractResumeText(new File([data, 'x'], 'resume.pdf'))).rejects.toThrow('1 MB')
+  })
+
   it('preserves PDF address lines', async () => {
     const text = await extractResumeText(file('resume.pdf', new ArrayBuffer(0)))
     expect(text).toBe('Alex Example\n25 King Street\nToronto, ON\nalex@example.org')
