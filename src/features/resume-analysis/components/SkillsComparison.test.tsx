@@ -38,8 +38,8 @@ describe('SkillsComparison', () => {
   it('groups missing skills before found skills', () => {
     render(<SkillsComparison result={result} />)
 
-    expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Already matched' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Skills Not Found in Your Resume' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Skills Found in Your Resume' })).toBeInTheDocument()
     expect(screen.queryByText('Add or highlight')).not.toBeInTheDocument()
     expect(screen.queryByText('Matched')).not.toBeInTheDocument()
     expect(screen.getByText('Docker')).toBeInTheDocument()

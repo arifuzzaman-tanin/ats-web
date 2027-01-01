@@ -133,7 +133,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
             <div className="skill-group__heading">
               <span className="skill-group__icon"><CircleAlert size={18} /></span>
               <div>
-                <h3 id="missing-skills-title">Needs attention</h3>
+                <h3 id="missing-skills-title">Skills Not Found in Your Resume</h3>
                 <p>Skills to add or highlight</p>
               </div>
             </div>
@@ -161,7 +161,7 @@ export function SkillsComparison({ result }: SkillsComparisonProps) {
             <div className="skill-group__heading">
               <span className="skill-group__icon"><Sparkles size={18} /></span>
               <div>
-                <h3 id="matched-skills-title">Already matched</h3>
+                <h3 id="matched-skills-title">Skills Found in Your Resume</h3>
                 <p>Skills found in your resume</p>
               </div>
             </div>
