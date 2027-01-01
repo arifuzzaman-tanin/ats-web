@@ -163,7 +163,7 @@ export function AIResumeBuilder({ result, onRegenerationChange }: AIResumeBuilde
         </div>
       </div>
 
-      <div className="prompt-option">
+      <div className="prompt-option" aria-hidden={isBusy}>
         <div className="prompt-option__meta">
           <span>Optional enhancement</span>
           <span className="prompt-option__badge">Recommended</span>
@@ -184,12 +184,24 @@ export function AIResumeBuilder({ result, onRegenerationChange }: AIResumeBuilde
         />
       </div>
 
+      {isBusy && (
+        <div className="ai-builder__activity" role="status">
+          <ResumeActivityIcon scanning={isScoring} />
+          <div>
+            <strong>{isScoring ? 'Checking your match' : isGenerated ? 'Updating your resume' : 'Writing your resume'}</strong>
+            <p>{isScoring
+              ? 'Comparing your new resume with the job requirements…'
+              : 'Tailoring your experience and skills to the job description…'}</p>
+          </div>
+        </div>
+      )}
+
       <div className="ai-builder__actions">
         <Button
           type="button"
           className="ai-builder__generate"
           aria-busy={isBusy}
-          icon={isBusy ? <ResumeActivityIcon scanning={isScoring} /> : isGenerated ? <RefreshCw size={19} /> : <Sparkles size={19} />}
+          icon={isGenerated ? <RefreshCw size={19} /> : <Sparkles size={19} />}
           disabled={cooldown.generate > 0 || isBusy || isDownloading !== null}
           onClick={() => void generateResume()}
         >
@@ -202,9 +214,7 @@ export function AIResumeBuilder({ result, onRegenerationChange }: AIResumeBuilde
 
       <CooldownNotice seconds={cooldown.generate} action="resume generation" />
       <p className="ai-builder__note" aria-live="polite">
-        {isGenerating ? 'Tailoring your experience and skills to the job description…'
-          : isScoring ? 'Checking your tailored resume against the job description…'
-          : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
+        {isBusy ? null : isGenerated ? 'Your tailored resume is ready. Preview and edit it before downloading.'
             : 'Generate your tailored resume to enable editing and downloads.'}
       </p>
       {isGenerated && !isGenerating && requiredKeywords.length > 0 && (

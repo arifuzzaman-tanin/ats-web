@@ -798,6 +798,51 @@
   display: grid;
   gap: 1.35rem;
   min-width: 0;
+
+  .prompt-option,
+  &__activity {
+    grid-area: 2 / 1;
+  }
+
+  .prompt-option[aria-hidden='true'] {
+    visibility: hidden;
+  }
+}
+
+.ai-builder__activity {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 3vw, 1.5rem);
+  padding: 1rem clamp(1rem, 3vw, 2rem);
+  border-radius: 10px;
+  color: white;
+  background: radial-gradient(circle at 12% 50%, #4262ac, transparent 38%),
+    linear-gradient(110deg, #102455, #5032a2);
+
+  .resume-activity {
+    width: clamp(52px, 12vw, 76px);
+    height: auto;
+    filter: drop-shadow(0 5px 6px rgba(#102455, 0.35));
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    color: #e4eaff;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, #ffda55, transparent)
+      left center / 45% 100% no-repeat rgba(white, 0.2);
+    animation: resume-progress 1.6s ease-in-out infinite alternate;
+  }
 }
 
 .ai-builder__actions {
@@ -882,24 +927,14 @@
   }
 
   &[aria-busy='true']:disabled {
-    padding-block: 6px;
     color: white;
     background: linear-gradient(110deg, #102455, #39287e);
     opacity: 1;
     cursor: progress;
 
-    > span {
-      display: grid;
-      gap: 5px;
-
-      &::after {
-        content: '';
-        height: 5px;
-        border-radius: 10px;
-        background: linear-gradient(90deg, #ffbd28, #fff4a8, #ffbd28)
-          left center / 40% 100% no-repeat rgba(white, 0.25);
-        animation: resume-progress 1.4s ease-in-out infinite alternate;
-      }
+    > svg {
+      color: #ffda55;
+      animation: spin 1.8s linear infinite;
     }
   }
 }
@@ -946,8 +981,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-builder__generate[aria-busy='true']:disabled > span::after { content: none; }
-  .ai-builder__generate .resume-activity * { animation: none; }
+  .ai-builder__generate[aria-busy='true']:disabled > svg,
+  .ai-builder__activity::after,
+  .resume-activity * { animation: none; }
 }
 
 .ai-builder__divider {
