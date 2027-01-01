@@ -39,7 +39,6 @@ export function ResumeAnalysisPage() {
             {generated && original
               ? `Tailored resume match: ${generated.resume_score_in_percentage}% · Original match: ${original.resume_score_in_percentage}%`
               : hasDocument ? 'Showing the original resume’s score and skills.'
-                : original?.fromCache ? 'Reused your previous scan in this tab. No additional AI tokens were used.'
                 : 'Your match score, keyword coverage, and next steps in one place.'}
           </p>
         </div>
