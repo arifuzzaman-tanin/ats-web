@@ -19,11 +19,11 @@ export function ScanOptions({ disabled, aiDisabled, quickDisabled, isPending, ac
     <div className="scan-options" aria-label="Resume scan options">
       <div className="scan-options__intro">
         <span className="scan-options__intro-icon" aria-hidden="true">
-          <Target size={31} strokeWidth={2.2} />
+          <Target size={22} strokeWidth={2.2} />
         </span>
         <div>
-          <h2>Ready to check the match?</h2>
-          <p>Choose how you want to scan your resume.</p>
+          <h2>Choose a scan</h2>
+          <p>Compare your resume with the job.</p>
         </div>
       </div>
 
@@ -36,9 +36,9 @@ export function ScanOptions({ disabled, aiDisabled, quickDisabled, isPending, ac
         >
           <span className="scan-option__icon" aria-hidden="true">
             {isPending && activeMode === 'ai' ? (
-              <LoaderCircle className="scan-option__spinner" size={29} />
+              <LoaderCircle className="scan-option__spinner" size={22} />
             ) : (
-              <Sparkles size={30} fill="currentColor" />
+              <Sparkles size={22} fill="currentColor" />
             )}
           </span>
           <span className="scan-option__copy">
@@ -46,7 +46,7 @@ export function ScanOptions({ disabled, aiDisabled, quickDisabled, isPending, ac
               <strong>{isPending && activeMode === 'ai' ? 'Scanning with AI…' : 'Scan with AI'}</strong>
               <span className="scan-option__badge">Recommended</span>
             </span>
-            <span>Get a detailed match, insights, and improvement tips.</span>
+            <span>Detailed match and improvement tips.</span>
           </span>
         </button>
 
@@ -58,16 +58,16 @@ export function ScanOptions({ disabled, aiDisabled, quickDisabled, isPending, ac
         >
           <span className="scan-option__icon" aria-hidden="true">
             {isPending && activeMode === 'quick' ? (
-              <LoaderCircle className="scan-option__spinner" size={29} />
+              <LoaderCircle className="scan-option__spinner" size={22} />
             ) : (
-              <BarChart3 size={30} />
+              <BarChart3 size={22} />
             )}
           </span>
           <span className="scan-option__copy">
             <span className="scan-option__title-row">
               <strong>{isPending && activeMode === 'quick' ? 'Scanning…' : 'Quick Scan'}</strong>
             </span>
-            <span>Get a simple match score in seconds.</span>
+            <span>Match score in seconds.</span>
           </span>
         </button>
       </div>
