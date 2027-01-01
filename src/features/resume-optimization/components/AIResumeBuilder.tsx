@@ -71,7 +71,7 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
   const rescore = async (sfdt: string, activity = newActivity('AI scan')) => {
     setScoreError('')
     setGeneratedAnalysis(undefined)
-    if (isCoolingDown('ai_scan')) return
+    if (isCoolingDown('rescore')) return
     setIsScoring(true)
     try {
       const updated = await extractSkills({
@@ -210,9 +210,9 @@ export function AIResumeBuilder({ result }: AIResumeBuilderProps) {
       )}
       {isGenerated && !generatedAnalysis && !isScoring && !isGenerating && !isEditorOpen && (
         <div>
-          <CooldownNotice seconds={cooldown.ai} action="rescore" />
+          <CooldownNotice seconds={cooldown.rescore} action="rescore" />
           {scoreError && <p role="alert">{scoreError}</p>}
-          <Button variant="ghost" type="button" disabled={cooldown.ai > 0} onClick={() => void rescore(generatedResumeSfdt)}>
+          <Button variant="ghost" type="button" disabled={cooldown.rescore > 0} onClick={() => void rescore(generatedResumeSfdt)}>
             Rescan tailored resume
           </Button>
         </div>

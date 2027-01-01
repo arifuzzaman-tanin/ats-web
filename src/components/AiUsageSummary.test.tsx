@@ -31,3 +31,18 @@ it('shows the summary only while tracked usage exists', () => {
   act(() => useAiUsage.setState(useAiUsage.getInitialState()))
   expect(summary()).toBeNull()
 })
+
+it('keeps call counts and generation details out of the resume summary', () => {
+  const call = {
+    stage: 'generation', model: 'test-model', duration_ms: 1450, input_tokens: 130, output_tokens: 30,
+    estimated_cost_usd: 0.000114, complete: true, failed: false,
+  }
+  act(() => useAiUsage.setState({
+    totalTokens: 160,
+    lastActivity: { ...newActivity('Resume generation'), tokens: 160, calls: [call] },
+  }))
+  render(<AiUsageSummary />)
+  expect(screen.getByText('Last resume').closest('p')).toHaveTextContent('160 tokens')
+  expect(screen.queryByText(/AI calls?|generation|test-model/i)).toBeNull()
+  act(() => useAiUsage.setState(useAiUsage.getInitialState()))
+})

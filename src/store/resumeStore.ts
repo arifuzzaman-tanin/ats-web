@@ -3,6 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { getMissingSkills, toSkillNames } from '../features/resume-analysis/utils/skillUtils'
 import type { ExtractSkillsResponse, ScanMode, UploadedFileMetadata } from '../types/resume'
 
+export const SCAN_CACHE_KEY = 'ats.lastAiScan.v1'
+
 interface ResumeState {
   resumeText: string
   jobDescription: string
@@ -97,7 +99,10 @@ export const useResumeStore = create<ResumeState>()(
           uncheckedSkills: [],
           generatedResumeSfdt: '',
         }),
-      resetAll: () => set({ ...initialState }),
+      resetAll: () => {
+        try { sessionStorage.removeItem(SCAN_CACHE_KEY) } catch { /* storage disabled */ }
+        set({ ...initialState })
+      },
     }),
     {
       name: 'ats-resume-workflow',

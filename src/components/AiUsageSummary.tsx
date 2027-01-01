@@ -42,7 +42,7 @@ export function AiUsageSummary() {
         {incomplete && <small>Totals exclude usage we couldn’t track.</small>}
         {!persistent && <small>{storageNote}</small>}
       </div>
-      <Tooltip label={`We estimate costs using Gemini’s published rates in USD. Resume generation includes the automatic rescan. ${storageNote}`}>
+      <Tooltip label={`We estimate costs using Gemini’s published rates in USD. Rescoring uses no AI tokens. ${storageNote}`}>
         <button type="button" aria-label="How AI usage is calculated"><Info size={16} /></button>
       </Tooltip>
     </section>

@@ -3,7 +3,18 @@ import { z } from 'zod'
 
 const key = 'ats.aiUsage.v1'
 const count = z.number().int().nonnegative()
+const callSchema = z.object({
+  stage: z.string(),
+  model: z.string(),
+  input_tokens: count,
+  output_tokens: count,
+  duration_ms: z.number().nonnegative(),
+  estimated_cost_usd: z.number().nonnegative(),
+  complete: z.boolean(),
+  failed: z.boolean(),
+})
 const usageSchema = z.object({
+  calls: z.array(callSchema).optional(),
   request_id: z.string().min(1).max(128),
   input_tokens: count,
   output_tokens: count,
@@ -13,6 +24,7 @@ const usageSchema = z.object({
 }).refine(u => u.input_tokens + u.output_tokens === u.total_tokens)
 
 const activitySchema = z.object({
+  calls: z.array(callSchema).optional(),
   type: z.enum(['AI scan', 'Resume generation']),
   tokens: count,
   costUsd: z.number().finite().nonnegative(),
@@ -64,7 +76,6 @@ export function newActivity(type: Activity['type']): Activity {
 
 const addUsd = (a: number, b: number) => Math.round((a + b) * 1e9) / 1e9
 
-// The generation request and its automatic rescan share the same activity.
 // Only the new response contributes to the cumulative totals.
 export async function recordUsage(activity: Activity, data: unknown) {
   const parsed = usageSchema.safeParse((data as { ai_usage?: unknown } | null)?.ai_usage)
@@ -74,6 +85,7 @@ export async function recordUsage(activity: Activity, data: unknown) {
     const current = state.persistent ? readTotals() ?? state : state
     if (usage && current.recentIds.includes(usage.request_id)) return
 
+    if (usage?.calls) activity.calls = [...(activity.calls ?? []), ...usage.calls]
     activity.tokens += usage?.total_tokens ?? 0
     activity.costUsd = addUsd(activity.costUsd, usage?.estimated_cost_usd ?? 0)
     activity.incomplete ||= !usage?.complete

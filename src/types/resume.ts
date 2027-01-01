@@ -26,6 +26,7 @@ export interface ExtractSkillsRequest {
 }
 
 export interface ExtractSkillsResponse {
+  fromCache?: boolean
   comma_separated_missing_skills: string
   resume_score_in_percentage: number
   resume_status: ResumeStatus

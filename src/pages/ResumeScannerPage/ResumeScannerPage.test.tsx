@@ -38,7 +38,7 @@ describe('resume scanner flow', () => {
     fireEvent.click(ai)
     expect(await screen.findByText(/use Quick Scan now/)).toBeInTheDocument()
     expect(ai).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Quick Scan/ })).toBeEnabled())
     expect(useResumeStore.getState().resumeText).toBe('Experienced software developer')
     const until = JSON.parse(sessionStorage.getItem('ats.cooldowns')!).ai_scan
     const time = vi.spyOn(Date, 'now').mockReturnValue(until - 1000)

@@ -2,11 +2,11 @@ import axios from 'axios'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 
-type Scope = 'quick_scan' | 'ai_scan' | 'generate_resume'
+type Scope = 'rescore' | 'quick_scan' | 'ai_scan' | 'generate_resume'
 const key = 'ats.cooldowns'
 
 function restore(): Record<Scope, number> {
-  const empty = { quick_scan: 0, ai_scan: 0, generate_resume: 0 }
+  const empty = { rescore: 0, quick_scan: 0, ai_scan: 0, generate_resume: 0 }
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || '{}')
     for (const scope of Object.keys(empty) as Scope[]) {
@@ -81,5 +81,5 @@ export function useCooldowns() {
     }
   }, [active, deadlines])
 
-  return { quick: remaining('quick_scan'), ai: remaining('ai_scan'), generate: remaining('generate_resume') }
+  return { rescore: remaining('rescore'), quick: remaining('quick_scan'), ai: remaining('ai_scan'), generate: remaining('generate_resume') }
 }

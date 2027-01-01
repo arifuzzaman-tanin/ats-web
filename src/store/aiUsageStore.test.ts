@@ -45,18 +45,18 @@ describe('AI usage', () => {
     expect(useAiUsage.getState().totalTokens).toBe(6000)
   })
 
-  it('groups generation and rescan while adding each response exactly once', async () => {
+  it('charges generation once and excludes the automatic keyword rescore', async () => {
     vi.spyOn(apiClient, 'post')
       .mockResolvedValueOnce({ data: { resume: 'Draft', ai_usage: usage('draft') } })
-      .mockResolvedValueOnce({ data: { ...scan, ai_usage: usage('rescan') } })
+      .mockResolvedValueOnce({ data: scan })
     const activity = newActivity('Resume generation')
     await generateResume({
       ...request, confirmed_missing_skills: [], include_quantitative_achievements: true,
     }, activity)
-    await extractSkills({ ...request, scan_mode: 'ai' }, activity)
+    await extractSkills({ ...request, scan_mode: 'ai', scan_keywords: ['Docker'] }, activity)
     expect(useAiUsage.getState()).toMatchObject({
-      totalTokens: 2400, totalCostUsd: 0.001546,
-      lastActivity: { type: 'Resume generation', tokens: 2400, costUsd: 0.001546 },
+      totalTokens: 1200, totalCostUsd: 0.000773, incomplete: false,
+      lastActivity: { type: 'Resume generation', tokens: 1200, costUsd: 0.000773 },
     })
   })
 

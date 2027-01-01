@@ -1,3 +1,4 @@
+import { webcrypto } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../../services/apiClient'
 import { extractSkills, normalizeExtractSkillsResponse } from './resumeAnalysisApi'
@@ -61,6 +62,35 @@ describe('resumeAnalysisApi transformation', () => {
     })
 
     expect(response.resume_status).toBe(expected)
+  })
+
+  it('reuses only a matching tab scan for the current model and prompt version', async () => {
+    vi.stubGlobal('crypto', webcrypto)
+    const data = {
+      scan_version: 'v1', skills: [{ name: 'Docker', is_available_in_resume: true }],
+      resume_score_in_percentage: 100, total_matching_skills_in_resume: 1,
+      total_missing_skills_in_resume: 0, total_required_skills_in_job_description: 1,
+    }
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data })
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: { scan_version: 'v1' } })
+      .mockResolvedValueOnce({ data: { scan_version: 'v2' } })
+    const request = { resume: 'Used Docker', job_description: 'Docker', scan_mode: 'ai' as const }
+    try {
+      const first = await extractSkills(request)
+      expect(await extractSkills(request)).toEqual({ ...first, fromCache: true })
+      expect(post).toHaveBeenCalledTimes(1)
+      await extractSkills(request)
+      expect(post).toHaveBeenCalledTimes(2)
+      await extractSkills({ ...request, resume: 'Other' })
+      await extractSkills({ ...request, job_description: 'Other' })
+      expect(post).toHaveBeenCalledTimes(4)
+      expect(get).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.unstubAllGlobals()
+      post.mockRestore()
+      get.mockRestore()
+      sessionStorage.removeItem('ats.lastAiScan.v1')
+    }
   })
 
   it('sends the selected scan mode in the request body', async () => {
