@@ -39,10 +39,22 @@ export function AiUsageSummary() {
               : <UsageDetails count={lastActivity.tokens} cost={lastActivity.costUsd} />}
           </p>
         )}
+        {lastActivity?.calls?.length ? (
+          <details>
+            <summary>{lastAction} &middot; {lastActivity.calls.length} AI {lastActivity.calls.length === 1 ? 'call' : 'calls'}</summary>
+            {lastActivity.calls.map((call, index) => (
+              <div key={index}>
+                <strong>{call.stage}</strong> &middot; {call.model} &middot; {(call.duration_ms / 1000).toFixed(2)}s
+                <br />{call.input_tokens} input / {call.output_tokens} output tokens &middot; {call.complete
+                  ? '$' + call.estimated_cost_usd.toFixed(6) : call.failed ? 'Request failed' : 'Partial usage'}
+              </div>
+            ))}
+          </details>
+        ) : null}
         {incomplete && <small>Totals exclude usage we couldn’t track.</small>}
         {!persistent && <small>{storageNote}</small>}
       </div>
-      <Tooltip label={`We estimate costs using Gemini’s published rates in USD. Resume generation includes the automatic rescan. ${storageNote}`}>
+      <Tooltip label={`We estimate costs using Gemini’s published rates in USD. Rescoring uses no AI tokens. ${storageNote}`}>
         <button type="button" aria-label="How AI usage is calculated"><Info size={16} /></button>
       </Tooltip>
     </section>

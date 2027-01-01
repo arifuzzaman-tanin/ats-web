@@ -105,7 +105,7 @@ describe('ResumeImprovementTabs', () => {
     useResumeStore.getState().setAnalysisResult(result)
     const limited = { isAxiosError: true, response: { status: 429, data: { retry_after: 20 } } }
     vi.mocked(extractSkills).mockImplementationOnce(async () => {
-      checkRateLimit(limited, 'ai_scan')
+      checkRateLimit(limited, 'rescore')
       return result
     })
     const view = render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)

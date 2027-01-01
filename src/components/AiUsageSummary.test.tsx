@@ -31,3 +31,21 @@ it('shows the summary only while tracked usage exists', () => {
   act(() => useAiUsage.setState(useAiUsage.getInitialState()))
   expect(summary()).toBeNull()
 })
+
+it('shows the input, output, elapsed time and cost for each model call', () => {
+  const call = {
+    stage: 'scan', model: 'test-model', duration_ms: 1450, input_tokens: 130, output_tokens: 30,
+    estimated_cost_usd: 0.000114, complete: true, failed: false,
+  }
+  act(() => useAiUsage.setState({
+    totalTokens: 160,
+    lastActivity: { ...newActivity('AI scan'), tokens: 160, calls: [call] },
+  }))
+  render(<AiUsageSummary />)
+  expect(screen.getByText(/1 AI call/)).toBeInTheDocument()
+  expect(screen.getByText('scan').parentElement).toHaveTextContent('test-model')
+  expect(screen.getByText('scan').parentElement).toHaveTextContent('1.45s')
+  expect(screen.getByText('scan').parentElement).toHaveTextContent('130 input / 30 output tokens')
+  expect(screen.getByText('scan').parentElement).toHaveTextContent('$0.000114')
+  act(() => useAiUsage.setState(useAiUsage.getInitialState()))
+})
