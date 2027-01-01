@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
-export default defineConfig(({ command }) => ({
+export default defineConfig(() => ({
   // Local development runs at the domain root; GitHub Pages serves the build from /ats-web/.
   base: '/',
   plugins: [react()],
