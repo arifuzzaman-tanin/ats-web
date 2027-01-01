@@ -44,7 +44,7 @@ export function ResumeAnalysisPage() {
           </p>
         </div>
       </header>
-      <AiUsageSummary />
+      {selectedScanMode === 'ai' && <AiUsageSummary />}
 
       <div className="analysis-layout">
         <div className="analysis-layout__left">

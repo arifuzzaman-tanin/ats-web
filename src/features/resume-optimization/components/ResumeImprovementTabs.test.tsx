@@ -5,6 +5,7 @@ import { extractSkills } from '../../resume-analysis/api/resumeAnalysisApi'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtractSkillsResponse } from '../../../types/resume'
 import { useResumeStore } from '../../../store/resumeStore'
+import { useAiUsage } from '../../../store/aiUsageStore'
 import { ResumeImprovementTabs } from './ResumeImprovementTabs'
 import { checkRateLimit } from '../../../services/rateLimits'
 import { generateResume } from '../api/resumeOptimizationApi'
@@ -39,6 +40,20 @@ describe('ResumeImprovementTabs', () => {
     vi.clearAllMocks()
     vi.mocked(extractSkills).mockResolvedValue(result)
     useResumeStore.getState().resetAll()
+  })
+
+  it.each(['quick', 'ai'] as const)('only shows saved AI usage in AI mode (scan: %s)', (mode) => {
+    const store = useResumeStore.getState()
+    store.setSelectedScanMode(mode)
+    store.setAnalysisResult(result)
+    const previousUsage = useAiUsage.getState()
+    useAiUsage.setState({ totalTokens: 100 })
+    try {
+      render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
+      expect(Boolean(screen.queryByLabelText('Your AI usage'))).toBe(mode === 'ai')
+    } finally {
+      useAiUsage.setState(previousUsage)
+    }
   })
 
   it('rescans the generated document and updates the visible score and skill groups', async () => {
