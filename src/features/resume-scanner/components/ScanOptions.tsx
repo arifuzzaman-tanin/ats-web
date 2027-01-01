@@ -22,8 +22,8 @@ export function ScanOptions({ disabled, aiDisabled, quickDisabled, isPending, ac
           <Target size={22} strokeWidth={2.2} />
         </span>
         <div>
-          <h2>Choose a scan</h2>
-          <p>Compare your resume with the job.</p>
+          <h2>Ready to check the match?</h2>
+          <p>Choose how you want to scan your resume.</p>
         </div>
       </div>
 
