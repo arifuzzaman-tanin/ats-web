@@ -42,7 +42,7 @@ describe('ResumeImprovementTabs', () => {
     useResumeStore.getState().resetAll()
   })
 
-  it.each(['quick', 'ai'] as const)('only shows saved AI usage in AI mode (scan: %s)', (mode) => {
+  it.each(['quick', 'ai'] as const)('hides saved AI usage (scan: %s)', (mode) => {
     const store = useResumeStore.getState()
     store.setSelectedScanMode(mode)
     store.setAnalysisResult(result)
@@ -50,7 +50,7 @@ describe('ResumeImprovementTabs', () => {
     useAiUsage.setState({ totalTokens: 100 })
     try {
       render(<MemoryRouter><ResumeAnalysisPage /></MemoryRouter>)
-      expect(Boolean(screen.queryByLabelText('Your AI usage'))).toBe(mode === 'ai')
+      expect(screen.queryByLabelText('Your AI usage')).toBeNull()
     } finally {
       useAiUsage.setState(previousUsage)
     }

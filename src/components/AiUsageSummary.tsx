@@ -13,9 +13,11 @@ function UsageDetails({ count, cost }: { count: number, cost: number }) {
   )
 }
 
-export function AiUsageSummary() {
+const showAiUsage = false
+
+export function AiUsageSummary({ visible = showAiUsage }: { visible?: boolean }) {
   const { totalTokens, totalCostUsd, lastActivity, persistent, incomplete } = useAiUsage()
-  if (!totalTokens) return null
+  if (!visible || !totalTokens) return null
 
   const lastAction = lastActivity?.type === 'Resume generation'
     ? 'Last resume'
