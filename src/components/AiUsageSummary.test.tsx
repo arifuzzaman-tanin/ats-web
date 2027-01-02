@@ -4,7 +4,7 @@ import { newActivity, useAiUsage } from '../store/aiUsageStore'
 import { AiUsageSummary } from './AiUsageSummary'
 
 it('shows the summary only while tracked usage exists', () => {
-  render(<AiUsageSummary />)
+  render(<AiUsageSummary visible />)
   const summary = () => screen.queryByLabelText('Your AI usage')
   expect(summary()).toBeNull()
 
@@ -41,7 +41,7 @@ it('keeps call counts and generation details out of the resume summary', () => {
     totalTokens: 160,
     lastActivity: { ...newActivity('Resume generation'), tokens: 160, calls: [call] },
   }))
-  render(<AiUsageSummary />)
+  render(<AiUsageSummary visible />)
   expect(screen.getByText('Last resume').closest('p')).toHaveTextContent('160 tokens')
   expect(screen.queryByText(/AI calls?|generation|test-model/i)).toBeNull()
   act(() => useAiUsage.setState(useAiUsage.getInitialState()))
